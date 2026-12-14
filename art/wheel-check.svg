@@ -1,0 +1,29 @@
+<svg viewBox="0 0 440 106" width="440" height="106" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="room" x2="1" y2=".22"><stop stop-color="#103144"/><stop offset=".56" stop-color="#0e4b60"/><stop offset="1" stop-color="#072a44"/></linearGradient>
+ <linearGradient id="rim" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#b9fff4"/><stop offset=".83" stop-color="#44d9c9"/><stop offset="1" stop-color="#058696"/></linearGradient>
+ <linearGradient id="dark" x2=".5" y2="1"><stop stop-color="#327b8b"/><stop offset=".6" stop-color="#123447"/><stop offset="1" stop-color="#0a1a2c"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#4ef4dc" stop-opacity=".64"/><stop offset="1" stop-color="#39e5e9" stop-opacity="0"/></radialGradient>
+ <linearGradient id="wave"><stop stop-color="#54f8dc" stop-opacity="0"/><stop offset=".35" stop-color="#54f8dc"/><stop offset="1" stop-color="#57d6ff"/></linearGradient>
+</defs>
+<path fill="url(#room)" d="M0 0H440V106H0Z"/>
+<ellipse cx="330" cy="65" rx="120" ry="90" fill="url(#light)"/>
+<path d="M176 57h35l6 -6 8 6h9l8 -19 6 36 7 -25 7 11 8 -34 9 58 7 -36 5 9h86l8 -12 4 25 7 -37 7 52 6 -29 6 4 8 -9 5 6h12" stroke="url(#wave)" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<g transform="translate(335 53)" fill="none">
+ <circle r="76" stroke="#72e8fb" opacity=".17"/>
+ <circle r="62" stroke="#84f9e3" stroke-width="3" stroke-dasharray="1 5" opacity=".5"/>
+ <circle r="49" stroke="#ddfffb" stroke-width="2" stroke-dasharray="1.5 4.9" opacity=".9"/>
+ <circle r="49" stroke="#58ffd9" stroke-width="3" stroke-dasharray="81 400" transform="rotate(-170)"/>
+ <circle r="3" cx="47" cy="-13" fill="#ffe496"/>
+ <circle r="41" cy="3" fill="#073748"/>
+ <circle r="41" fill="url(#rim)"/>
+ <circle r="38" fill="url(#dark)"/>
+ <circle r="18" fill="#123046" stroke="#5fe4ce"/>
+ <circle r="15" fill="url(#rim)"/>
+ <circle r="12" stroke="#ddfffd" opacity=".6"/>
+ <g fill="#eafffb"><path d="M-4 22l7 4 -7 4Z M3 22h2v8h-2Z M6 22h2v8h-2Z"/>
+ <path id="next" d="M21 -4l5 4 -5 4ZM26 -4l5 4 -5 4ZM31 -4h1v8h-1Z"/>
+ <use href="#next" transform="rotate(180)"/>
+ <path d="M-6 -30h12v1.5h-12ZM-6 -26h12v1.5h-12ZM-6 -22h12v1.5h-12Z"/></g>
+</g>
+</svg>

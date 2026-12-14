@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIconFile</key><string>Apps.icns</string>
+<key>CFBundleName</key><string>Y2 Apps</string>
+<key>CFBundleIdentifier</key><string>local.y2apps.demo</string>
+<key>CFBundleExecutable</key><string>Y2Apps</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.1</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>

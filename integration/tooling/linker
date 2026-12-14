@@ -1,0 +1,2 @@
+#!/bin/sh
+exec arm-linux-gnueabihf-gcc -L/build/stock-lib -Wl,-rpath-link,/build/stock-lib "$@" -lc_nonshared -lgcc -l:ld-linux-armhf.so.3

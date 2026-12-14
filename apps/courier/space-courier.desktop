@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Space Courier
+Comment=Deliver the cargo
+Exec=AppRun
+Icon=space-courier
+Terminal=false
+Categories=Game;ArcadeGame;

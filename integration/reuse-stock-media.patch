@@ -1,0 +1,13 @@
+diff --git a/crates/reborn-media/build.rs b/crates/reborn-media/build.rs
+--- a/crates/reborn-media/build.rs
++++ b/crates/reborn-media/build.rs
+@@ -3,4 +3,9 @@
+ fn main() {
++    println!("cargo:rerun-if-env-changed=Y2_REUSE_RELEASE_MEDIA");
++    if env::var_os("Y2_REUSE_RELEASE_MEDIA").is_some() {
++        println!("cargo:rustc-env=REBORN_MEDIA_BUILD_LIB=/usr/lib/reborn/libreborn_media.so");
++        return;
++    }
+     for source in [
+         "native/media.c",
+         "native/video.c",

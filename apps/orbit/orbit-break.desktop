@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Orbit Break
+Comment=Break bricks on six orbits using the click wheel
+Comment[ru]=Разбей кирпичи на шести орбитах с помощью колеса
+Exec=AppRun
+Icon=orbit-break
+Terminal=false
+Categories=Game;ArcadeGame;

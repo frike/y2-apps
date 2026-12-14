@@ -1,0 +1,20 @@
+Release 1.0.0-beta.9.3.69 sequence 22700
+Y2Linux eca587bdf87193fc7017d4e6b68347f8ddeb2af2
+Reborn db91c21b9bc976b7e03f406efdc2a9247e70a96f
+Original package has an owner key: False
+MT6582_Android_scatter.txt selected BOOTIMG, RECOVERY, ANDROID, USRDATA
+MT6582_preserve_data_scatter.txt selected BOOTIMG, ANDROID
+All 21 partition positions, sizes and regions agree between profiles.
+The system-only profile excludes the full 800 MiB Y2DATA range, RECOVERY and media.
+Guard rejected the first-install profile, an added data write and a wrong image mapping.
+Scope: package metadata only. No device, image payload or real readback tested.
+Signature Verified Successfully
+Rejected changed manifest.
+Release key platform-v1-release-20261015 sequence 22700 source and schemas match.
+BOOTIMG 7653376 aa372ec77edd3393dc2c5f575798dbca442e5002b51c532d2c112dd52ca2cc4b matches first-install metadata
+ANDROID 536870912 6f184b9af401f30d5f8d5d6879d5aa68ee11fc04aeb860147b469d1a5d59c3ef matches first-install metadata
+RECOVERY 7653376 d0138df8804ebc637ea36becee9eab5f9b074939ead0c1802bcbc18b4a7468d3 matches first-install metadata
+Only official files checked. No player readback, rollback or OTA on a modified image tested.
+Synthetic test only. Upstream verifier accepted matching 800 MiB fixtures.
+Upstream verifier rejected a one-byte difference at the end of simulated Y2DATA.
+No backup created. Synthetic inputs removed on exit.

@@ -1,0 +1,465 @@
+diff --git a/app/reborn/src/main_loop.rs b/app/reborn/src/main_loop.rs
+--- a/app/reborn/src/main_loop.rs
++++ b/app/reborn/src/main_loop.rs
+@@ -1,5 +1,6 @@
+ //! Startup and the main loop: `run` builds the runtime and drives input, playback, the platform and the screen.
+ use crate::*;
++mod apps;
+ mod render;
+ mod track_art;
+ use std::ops::ControlFlow;
+@@ -538,6 +539,7 @@
+         checkpoint,
+         render_time,
+         monitor,
++        apps: None,
+         action_router,
+         input_screen_off,
+         last_sd,
+@@ -825,6 +827,7 @@
+     checkpoint: Instant,
+     render_time: Instant,
+     monitor: Option<(Instant, SyncSender<Response>, u64, Vec<Value>)>,
++    apps: Option<apps::Session>,
+     action_router: input::ActionRouter,
+     input_screen_off: bool,
+     last_sd: bool,
+@@ -863,6 +866,7 @@
+         self.observations(rt);
+         self.periodic(rt);
+         rt.lyrics_tick();
++        self.poll_apps(rt);
+         self.render(rt);
+         self.wait(rt);
+         ControlFlow::Continue(())
+@@ -1310,6 +1314,12 @@
+                     None,
+                     json!({"device":event.device,"input":event.input}),
+                 );
++                if let Some(session) = self.apps.as_mut() {
++                    if session.forward(event.input) {
++                        rt.last_activity = Instant::now();
++                        continue;
++                    }
++                }
+                 // Per event: an action earlier in this batch may have opened the keyboard or
+                 // changed the screen, and so the layout's layer (Customize > Buttons).
+                 self.action_router
+@@ -1338,7 +1348,12 @@
+                     if !rt.model.screen_off || matches!(action, reborn_core::Action::ScreenWake) {
+                         rt.last_activity = Instant::now();
+                     }
++                    rt.ui.apps_requested = false;
+                     let effect = rt.ui.model_action(&mut rt.model, action);
++                    if std::mem::take(&mut rt.ui.apps_requested) && self.apps.is_none() {
++                        self.apps = apps::launch(rt);
++                        self.action_router.reset();
++                    }
+                     if let Err(e) = rt.effect(effect) {
+                         rt.fail("ui", e)
+                     }
+@@ -2317,7 +2332,11 @@
+             }
+         } else if let Some(input) = &self.inputs {
+             if input
+-                .wait_with(interval, std::iter::once(self.server.wake_fd()))
++                .wait_with(
++                    interval,
++                    std::iter::once(self.server.wake_fd())
++                        .chain(self.apps.as_ref().map(apps::Session::wake_fd)),
++                )
+                 .is_err()
+             {
+                 thread::sleep(interval);
+diff --git a/app/reborn/src/main_loop/apps.rs b/app/reborn/src/main_loop/apps.rs
+new file mode 100644
+--- /dev/null
++++ b/app/reborn/src/main_loop/apps.rs
+@@ -0,0 +1,222 @@
++//! A foreground AppDir session. Reborn alone polls the wheel and presents the screen.
++use super::{AppModel, MainLoop, Runtime, Screen, Ui};
++use reborn_core::{NormalizedInput as Input, PhysicalControl as Button};
++use reborn_graphics::{Quad, Tex};
++use std::io::{self, Read, Write};
++use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
++use std::os::unix::net::UnixStream;
++use std::process::{Child, Command, Stdio};
++use std::time::{Duration, Instant};
++
++const WIDTH: u32 = 480;
++const HEIGHT: u32 = 360;
++const BYTES: usize = WIDTH as usize * HEIGHT as usize * 4;
++const START: Duration = Duration::from_secs(5);
++const LIMIT: Duration = Duration::from_secs(900);
++// The fixed opener drops all groups and switches to uid/gid 65534 before
++// exec of the launcher. Only read-only file handles cross this boundary.
++const LAUNCHER: &str = "/usr/libexec/y2-apps/y2-start";
++
++pub(super) fn picture() -> Quad {
++    Quad {
++        tex: Tex::Video,
++        ..Quad::rect(0., 0., WIDTH as f32, HEIGHT as f32, 0xffff_ffff)
++    }
++}
++
++fn available(m: &AppModel, ui: &Ui) -> bool {
++    m.screen == Screen::Diagnostics
++        && !m.screen_off
++        && m.platform.busy.is_none()
++        && m.navigation.modal.is_none()
++        && ui.alert.is_none()
++        && ui.power_hold.is_none()
++        && !ui.update_run
++        && !ui.update_restarting
++}
++
++fn foreground(rt: &Runtime) -> bool {
++    !rt.headless && !rt.sleep_prepared && rt.graphics.is_some() && available(&rt.model, &rt.ui)
++}
++
++pub(super) fn launch(rt: &mut Runtime) -> Option<Session> {
++    if !foreground(rt) {
++        return None;
++    }
++    match Session::start(Command::new(LAUNCHER)) {
++        Ok(session) => Some(session),
++        Err(_) => {
++            rt.ui.flash("Y2 Apps could not start");
++            rt.dirty.mark_render();
++            None
++        }
++    }
++}
++
++pub(super) struct Session {
++    child: Child,
++    stream: UnixStream,
++    frame: Vec<u8>,
++    filled: usize,
++    shown: bool,
++    started: Instant,
++    closing: bool,
++}
++
++impl Session {
++    fn start(mut command: Command) -> io::Result<Self> {
++        let (stream, client) = UnixStream::pair()?;
++        stream.set_nonblocking(true)?;
++        let child = command
++            .env_clear()
++            .env("LANG", "C")
++            .current_dir("/")
++            .stdin(OwnedFd::from(client.try_clone()?))
++            .stdout(OwnedFd::from(client))
++            .stderr(Stdio::null())
++            .spawn()?;
++        Ok(Self {
++            child,
++            stream,
++            frame: vec![0; BYTES],
++            filled: 0,
++            shown: false,
++            started: Instant::now(),
++            closing: false,
++        })
++    }
++
++    pub(super) fn wake_fd(&self) -> BorrowedFd<'_> {
++        self.stream.as_fd()
++    }
++
++    pub(super) fn visible(&self) -> bool {
++        self.shown
++    }
++
++    /// The host always keeps physical volume and power. Holding Back is the emergency exit.
++    pub(super) fn forward(&mut self, input: Input) -> bool {
++        use Button::{Back, Power, VolumeDown, VolumeUp};
++        use Input::{Cancel, LongPress, Press, Release, Repeat};
++        match input {
++            Press(Power) | LongPress(Power) => {
++                self.closing = true;
++                return false;
++            }
++            Release(Power) | Repeat(Power) | Cancel(Power) => return false,
++            Press(VolumeDown | VolumeUp)
++            | Release(VolumeDown | VolumeUp)
++            | Cancel(VolumeDown | VolumeUp)
++            | LongPress(VolumeDown | VolumeUp)
++            | Repeat(VolumeDown | VolumeUp) => return false,
++            LongPress(Back) => self.closing = true,
++            LongPress(_) | Repeat(_) => {}
++            Press(key) => self.key(key, 1),
++            Release(key) | Cancel(key) => self.key(key, 0),
++            Input::WheelClockwise(n) => self.send(2, 8, i32::from(n)),
++            Input::WheelCounterClockwise(n) => self.send(2, 8, -i32::from(n)),
++        }
++        true
++    }
++
++    fn key(&mut self, button: Button, value: i32) {
++        let code = match button {
++            Button::Select => 28,
++            Button::Back => 158,
++            Button::Previous => 165,
++            Button::Next => 163,
++            Button::PlayPause => 164,
++            Button::Power
++            | Button::VolumeDown
++            | Button::VolumeUp
++            | Button::WheelClockwise
++            | Button::WheelCounterClockwise => return,
++        };
++        self.send(1, code, value);
++    }
++
++    fn send(&mut self, kind: u16, code: u16, value: i32) {
++        let bytes = evdev(kind, code, value);
++        if !self.closing && !matches!(self.stream.write(&bytes), Ok(16)) {
++            self.closing = true;
++        }
++    }
++
++    /// At most one complete RGBA frame per pass. A still app sleeps in poll.
++    fn read_frame(&mut self) -> io::Result<bool> {
++        while self.filled < BYTES {
++            match self.stream.read(&mut self.frame[self.filled..]) {
++                Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
++                Ok(n) => self.filled += n,
++                Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(false),
++                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
++                Err(e) => return Err(e),
++            }
++        }
++        self.filled = 0;
++        self.shown = true;
++        Ok(true)
++    }
++
++    fn expired(&self, elapsed: Duration) -> bool {
++        self.closing || elapsed >= LIMIT || (!self.shown && elapsed >= START)
++    }
++
++    fn tick(&mut self, rt: &mut Runtime) -> bool {
++        if !foreground(rt) || self.expired(self.started.elapsed()) {
++            return false;
++        }
++        if !matches!(self.child.try_wait(), Ok(None)) {
++            return false;
++        }
++        match self.read_frame() {
++            Ok(false) => true,
++            Ok(true) => {
++                let Some(renderer) = &mut rt.graphics else {
++                    return false;
++                };
++                rt.dirty.mark_render();
++                renderer.video(&self.frame, WIDTH, HEIGHT).is_ok()
++            }
++            Err(_) => false,
++        }
++    }
++}
++
++// Linux ARM input_event with zeroed timestamps. Only normalized controls cross the socket.
++fn evdev(kind: u16, code: u16, value: i32) -> [u8; 16] {
++    let mut bytes = [0; 16];
++    bytes[8..10].copy_from_slice(&kind.to_le_bytes());
++    bytes[10..12].copy_from_slice(&code.to_le_bytes());
++    bytes[12..].copy_from_slice(&value.to_le_bytes());
++    bytes
++}
++
++impl Drop for Session {
++    fn drop(&mut self) {
++        let _ = self.stream.shutdown(std::net::Shutdown::Both);
++        // The AppRun child also sets a parent-death signal before reading its first event.
++        let _ = self.child.kill();
++        let _ = self.child.wait();
++    }
++}
++
++impl MainLoop {
++    pub(super) fn poll_apps(&mut self, rt: &mut Runtime) {
++        if let Some(apps) = self.apps.as_mut() {
++            if apps.tick(rt) {
++                return;
++            }
++            self.apps = None;
++            self.action_router.reset();
++            if let Some(renderer) = &mut rt.graphics {
++                renderer.forget_video();
++            }
++            rt.dirty.mark_render();
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "apps_tests.rs"]
++mod tests;
+diff --git a/app/reborn/src/main_loop/apps_tests.rs b/app/reborn/src/main_loop/apps_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/app/reborn/src/main_loop/apps_tests.rs
+@@ -0,0 +1,102 @@
++//! Exercise the real session transport without taking over display or input devices.
++use super::*;
++use reborn_core::Action;
++use std::thread;
++
++#[test]
++fn explicit_selection_only() {
++    let mut m = AppModel {
++        screen: Screen::Diagnostics,
++        ..AppModel::default()
++    };
++    let mut ui = Ui::default();
++    let rows = ui.rows(&m, &m.library.tracks);
++    m.navigation.focus = rows.iter().position(|row| row.key == "y2_apps").unwrap();
++    let before = serde_json::to_string(&m.settings).unwrap();
++    assert!(!ui.apps_requested);
++    assert!(available(&m, &ui));
++    ui.model_action(&mut m, Action::Select);
++    assert!(std::mem::take(&mut ui.apps_requested));
++    assert_eq!(m.screen, Screen::Diagnostics);
++    assert_eq!(before, serde_json::to_string(&m.settings).unwrap());
++    ui.update_run = true;
++    assert!(!available(&m, &ui));
++    ui.update_run = false;
++    m.screen_off = true;
++    assert!(!available(&m, &ui));
++    m.screen_off = false;
++    m.screen = Screen::Home;
++    assert!(!available(&m, &ui));
++}
++
++#[test]
++fn arm_evdev_layout() {
++    let turn = evdev(2, 8, -2);
++    assert_eq!(turn[8..], [2, 0, 8, 0, 254, 255, 255, 255]);
++    assert_eq!(evdev(1, 158, 1)[8..], [1, 0, 158, 0, 1, 0, 0, 0]);
++    assert_eq!(BYTES, 691200);
++}
++
++fn next(session: &mut Session) -> Vec<u8> {
++    let deadline = Instant::now() + Duration::from_secs(8);
++    while !session.read_frame().unwrap() {
++        assert!(Instant::now() < deadline, "no complete frame");
++        thread::sleep(Duration::from_millis(2));
++    }
++    session.frame.clone()
++}
++
++fn client() -> Session {
++    Session::start(Command::new(LAUNCHER)).unwrap()
++}
++
++#[test]
++#[ignore = "requires an isolated ARM lab with the two staged AppDirs"]
++fn hosted_round_trip() {
++    let mut s = client();
++    assert!(s.expired(START));
++    let menu = next(&mut s);
++    assert!(!s.expired(START));
++    assert!(s.expired(LIMIT));
++    assert!(!s.forward(Input::Press(Button::VolumeUp)));
++    assert!(s.forward(Input::Press(Button::Select)));
++    let orbit = next(&mut s);
++    assert!(orbit != menu);
++    s.forward(Input::Press(Button::Back));
++    assert!(next(&mut s) == menu);
++    s.forward(Input::WheelClockwise(1));
++    let menu2 = next(&mut s);
++    assert!(menu != menu2);
++    s.forward(Input::Press(Button::Select));
++    let wheel = next(&mut s);
++    assert!(wheel != orbit && wheel != menu2);
++    s.forward(Input::WheelCounterClockwise(2));
++    assert!(next(&mut s) != wheel);
++    s.forward(Input::Press(Button::Back));
++    assert!(next(&mut s) == menu2);
++    s.forward(Input::Press(Button::Back));
++    let limit = Instant::now() + Duration::from_secs(4);
++    while s.child.try_wait().unwrap().is_none() {
++        assert!(Instant::now() < limit);
++        thread::sleep(Duration::from_millis(5));
++    }
++    assert!(s.child.wait().unwrap().success());
++}
++
++#[test]
++#[ignore = "requires an isolated ARM lab with the two staged AppDirs"]
++fn emergency_exit_and_disconnect() {
++    let mut s = client();
++    next(&mut s);
++    s.forward(Input::LongPress(Button::Back));
++    assert!(s.closing);
++    let mut s = client();
++    next(&mut s);
++    assert!(!s.forward(Input::Press(Button::Power)));
++    assert!(s.closing);
++    let mut s = client();
++    next(&mut s);
++    s.child.kill().unwrap();
++    s.child.wait().unwrap();
++    assert!(s.read_frame().is_err());
++}
+diff --git a/app/reborn/src/main_loop/render.rs b/app/reborn/src/main_loop/render.rs
+--- a/app/reborn/src/main_loop/render.rs
++++ b/app/reborn/src/main_loop/render.rs
+@@ -25,7 +25,11 @@
+                 .then(|| rt.playback.heard())
+                 .flatten();
+             rt.ui.set_heard(heard);
+-            let mut draw = rt.ui.draw(&rt.model, &rt.model.library.tracks, rt.art);
++            let mut draw = if self.apps.as_ref().is_some_and(apps::Session::visible) {
++                vec![apps::picture()]
++            } else {
++                rt.ui.draw(&rt.model, &rt.model.library.tracks, rt.art)
++            };
+             let layout_ms = frame_started.elapsed().as_secs_f64() * 1000.;
+             self.log.gauge("ui_layout_ms", layout_ms);
+             if !self.first_frame_presented {
+diff --git a/crates/reborn-ui/src/actions.rs b/crates/reborn-ui/src/actions.rs
+--- a/crates/reborn-ui/src/actions.rs
++++ b/crates/reborn-ui/src/actions.rs
+@@ -579,6 +579,10 @@
+             Self::go(m, Screen::ValueDetail, key.trim_start_matches("value:"));
+             return Effect::None;
+         }
++        if key == "y2_apps" && m.screen == Screen::Diagnostics {
++            self.apps_requested = true;
++            return Effect::None;
++        }
+         if let Some(id) = key.strip_prefix("diag:") {
+             Self::go(m, Screen::DiagnosticSection, id);
+             return Effect::None;
+diff --git a/crates/reborn-ui/src/diagnostics.rs b/crates/reborn-ui/src/diagnostics.rs
+--- a/crates/reborn-ui/src/diagnostics.rs
++++ b/crates/reborn-ui/src/diagnostics.rs
+@@ -86,6 +86,12 @@
+             idle && m.platform.snapshot.update.can_rollback,
+         ),
+         Item::new("Latest Result", "diag:result"),
++        action(
++            "Y2 Apps · Lab",
++            "y2_apps",
++            "Orbit Break and Wheel Check",
++            idle,
++        ),
+     ]);
+     rows
+ }
+diff --git a/crates/reborn-ui/src/lib.rs b/crates/reborn-ui/src/lib.rs
+--- a/crates/reborn-ui/src/lib.rs
++++ b/crates/reborn-ui/src/lib.rs
+@@ -483,6 +483,8 @@
+     /// Reborn Light: Reborn's own look in light colours (Y2Linux #112, `light`).
+     pub light: bool,
+     pub whats_new: whats_new::View,
++    /// One physical Select can request a session. Never saved in AppModel or its history.
++    pub apps_requested: bool,
+     pub notice: String,
+     pub notice_until: Option<Instant>,
+     pub wifi: WifiView,

@@ -1,0 +1,7 @@
+Signature Verified Successfully
+Rejected changed manifest.
+Release key platform-v1-release-20261015 sequence 22700 source and schemas match.
+BOOTIMG 7653376 aa372ec77edd3393dc2c5f575798dbca442e5002b51c532d2c112dd52ca2cc4b matches first-install metadata
+ANDROID 536870912 6f184b9af401f30d5f8d5d6879d5aa68ee11fc04aeb860147b469d1a5d59c3ef matches first-install metadata
+RECOVERY 7653376 d0138df8804ebc637ea36becee9eab5f9b074939ead0c1802bcbc18b4a7468d3 matches first-install metadata
+Only official files checked. No player readback, rollback or OTA on a modified image tested.

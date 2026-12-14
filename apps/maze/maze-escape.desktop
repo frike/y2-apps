@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Maze Escape
+Comment=Find the key
+Exec=AppRun
+Icon=maze-escape
+Terminal=false
+Categories=Game;ArcadeGame;

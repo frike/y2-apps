@@ -1,0 +1,37 @@
+<svg viewBox="0 0 440 106" width="440" height="106" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="space" x2="1" y2=".38"><stop stop-color="#292056"/><stop offset=".6" stop-color="#493495"/><stop offset="1" stop-color="#1b2055"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffc0c9"/><stop offset=".38" stop-color="#fe629c" stop-opacity=".7"/><stop offset="1" stop-color="#c862de" stop-opacity="0"/></radialGradient>
+ <linearGradient id="planet" x1=".2" y1="0" x2=".45" y2="1"><stop stop-color="#ffebac"/><stop offset=".38" stop-color="#ff9068"/><stop offset=".72" stop-color="#f84b86"/><stop offset="1" stop-color="#822ca5"/></linearGradient>
+ <linearGradient id="pearl" x1="0" x2="1" y2="1"><stop stop-color="#f8d3ff"/><stop offset=".45" stop-color="#9f88ff"/><stop offset="1" stop-color="#5538b3"/></linearGradient>
+ <linearGradient id="ring"><stop stop-color="#ffb772"/><stop offset=".4" stop-color="#fff5c3"/><stop offset="1" stop-color="#ffbd72"/></linearGradient>
+ <linearGradient id="mist"><stop stop-color="#2a2057"/><stop offset="1" stop-color="#2a2057" stop-opacity="0"/></linearGradient>
+ <clipPath id="disc"><circle r="33"/></clipPath>
+ <path id="star" d="M0 -5L1 -1L5 0L1 1L0 5L-1 1L-5 0L-1 -1Z" fill="#fffadc"/>
+</defs>
+<path fill="url(#space)" d="M0 0H440V106H0Z"/>
+<ellipse cx="339" cy="93" rx="151" ry="124" fill="url(#glow)"/>
+<path fill="#ba79e3" d="M120 106L230 93L244 85L258 91L286 79L301 88L333 95L358 87L374 81L390 84L412 68L428 74L440 69V106Z"/>
+<path fill="#7047be" d="M231 106L263 89L272 93L285 86L305 95L314 92L339 100L361 98L382 91L411 75L425 79L440 73V106Z"/>
+<path fill="#3e2d89" d="M144 106L211 94L235 99L261 94L280 99L300 98L315 106H353L372 99L385 95L407 93L430 78L440 80V106Z"/>
+<path fill="#251e57" d="M379 106L402 100L414 94L426 93L440 84V106Z"/>
+<path fill="url(#mist)" d="M0 0H260V106H0Z"/>
+<g fill="#e1cfff">
+<circle cx="226" cy="27" r="1"/><circle cx="245" cy="17" r=".8"/><circle cx="292" cy="31" r="1.1"/><circle cx="211" cy="77" r="1"/><circle cx="223" cy="56" r="1.3"/><circle cx="248" cy="69" r="1"/><circle cx="267" cy="32" r="1"/><circle cx="313" cy="8" r="1"/><circle cx="411" cy="36" r="1.3"/><circle cx="425" cy="13" r="1"/><circle cx="370" cy="20" r="1.2"/><circle cx="374" cy="66" r="1.3"/><circle cx="402" cy="61" r="1"/><circle cx="363" cy="81" r=".8"/><circle cx="201" cy="10" r=".8"/>
+</g>
+<path d="M177 38l50 -20 -40 19" fill="#bda2ff" opacity=".5"/><path d="M392 22l29 -13 -25 13" fill="#e8c1ff" opacity=".6"/>
+<use href="#star" x="257" y="46"/><use href="#star" x="288" y="15"/><use href="#star" x="395" y="51"/><use href="#star" x="424" y="61"/>
+<g transform="translate(335 48) rotate(-23)">
+<ellipse rx="62" ry="10" stroke="#fd9c88" stroke-width="4" fill="none"/>
+<g clip-path="url(#disc)">
+ <circle r="33" fill="url(#planet)"/>
+ <path d="M-39 -25Q-2 -12 40 -27M-40 -5Q0 5 38 -4" fill="none" stroke="#fff4b8" stroke-opacity=".4" stroke-width="4"/>
+ <path d="M-40 -12Q-10 -4 40 -13M-40 11Q-8 20 40 11" fill="none" stroke="#e7447b" stroke-opacity=".55" stroke-width="4"/>
+ <path d="M14 -35Q33 32 -39 7L-29 40L38 35L38 -27Z" fill="#8b168e" opacity=".38"/>
+ <path d="M-18 -26Q-11 -31 -3 -31" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+</g>
+<path d="M-62 0A62 10 0 0 0 62 0" fill="none" stroke="url(#ring)" stroke-width="4.5"/>
+<path d="M-67 0A67 14 0 0 0 67 0" stroke="#fff4bd" fill="none" opacity=".65"/>
+</g>
+<circle fill="url(#pearl)" cx="273" cy="59" r="6"/><circle fill="url(#pearl)" cx="386" cy="14" r="4"/>
+</svg>

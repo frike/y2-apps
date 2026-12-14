@@ -1,0 +1,22 @@
+.DS_Store
+build/
+__pycache__/
+*.o
+*.dSYM
+
+# Generated applications, secrets and device copies
+*.pem
+*.p12
+*.key
+*.AppDir/
+*.img
+*.img.gz
+*.ext4
+*.ext4.gz
+*.bin
+*.dmg
+*.zip
+*.partial
+y2-build-*/
+.env
+.env.*

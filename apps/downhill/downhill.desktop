@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Downhill
+Comment=Jump and carve
+Exec=AppRun
+Icon=downhill
+Terminal=false
+Categories=Game;ArcadeGame;

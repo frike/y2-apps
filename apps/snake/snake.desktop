@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Snake
+Comment=Eat fruit and grow
+Exec=AppRun
+Icon=snake
+Terminal=false
+Categories=Game;ArcadeGame;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Wheel Check
+Comment=Test the wheel and navigation buttons
+Comment[ru]=Проверка колеса и кнопок
+Exec=AppRun
+Icon=wheel-check
+Terminal=false
+Categories=Utility;
