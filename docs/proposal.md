@@ -4,14 +4,14 @@ The experiment asks how a user can temporarily give an offline native applicatio
 
 ## What runs where
 
-1. A local [Reborn patch](../integration/reborn-apps.patch) starts an explicit session from Home or Diagnostics. The Games row uses the existing Home visibility and ordering settings. Reborn owns the display and input devices and retains its media loop, volume buttons and power handling.
+1. The [Reborn patch](../integration/reborn-apps.patch) starts an explicit session from Home → Games. The Games row uses the existing Home visibility and ordering settings. Reborn owns the display and input devices and retains its media loop, volume buttons and power handling.
 2. A small [opener](../src/open_apps.c) obtains read-only handles for a bounded set of package files and drops privileges. The [launcher](../src/menu.c) verifies owner signatures, lists the games and runs only the selected entry.
 3. Each [hosted client](../src/hosted.c) reads normalized controls as ARM Linux input events and sends complete 480 × 360 RGBA frames over a Unix socket. Idle screens sleep. Back returns to the selected icon. Holding Back asks Reborn to end the session.
 4. A crashed child ends the whole stream so a partial frame cannot be interpreted as the next application.
 
 ## Evidence and tradeoffs
 
-On a physical player the first build ran Orbit Break. With the updated host installed, four more games were copied over MTP and played from the launcher. A third build added Home → Games. The owner confirmed launch and both Back transitions. See [the device report](usb-device.md) and [test coverage](testing.md). The screenshots are from preview renderers and emulation.
+Hardware tests on an Innioasis Y2 covered all five games, copying four game folders over USB, opening Games from Home and returning with Back. See [the device report](usb-device.md) and [test coverage](testing.md). The screenshots are from preview renderers and emulation.
 
 This is a trusted-code experiment. Signatures verify origin, while a separate process improves fault isolation. Filesystem, network and resource access still need stronger limits for a general third-party distribution system. Full 30 fps output moves about 20.7 MB per second before texture upload. Battery life, sustained frame pacing, playback continuity and updates need further testing on hardware.
 

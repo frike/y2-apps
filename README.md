@@ -1,20 +1,36 @@
 # Y2 Apps
 
-An experimental launcher for the Innioasis Y2, with five offline games and a wheel diagnostic. Tested on a physical Y2 running a modified build of Y2Reborn Beta 9.3.69. A native macOS preview uses the same 480 × 360 interface.
+Add **Games** to the Home screen of an Innioasis Y2 running **Reborn 1.0 Beta 9.3.69**. Turn the wheel to pick a game, press Center to open it and press Back to return to your music.
 
-**Stock firmware cannot run these games directly.** The [Reborn integration](integration/README.md) is a development example for one specific release. With that host installed, the player picks up owner-signed games from an Apps folder over USB. A future firmware update may remove the host. This repository contains source code and tests. It includes no device image, signing key or installer.
+## [Install Y2 Apps on your player](docs/play-on-y2.md)
+
+Choose your setup in step 2 · [Windows with WSL 2](docs/play-on-y2.md#windows) · [macOS](docs/play-on-y2.md#macos) · [Linux](docs/play-on-y2.md#linux). You can also [give the guide to an AI assistant](docs/play-on-y2.md#using-an-ai-assistant).
+
+### Part 1. Add the Y2 Apps launcher to Y2Reborn
+
+This one-time setup adds **Games** to the Home screen on a player running standard Reborn.
+
+1. [Check your version and back up your files](docs/play-on-y2.md#1-check-your-y2-and-back-up-your-files).
+2. [Get the tools and download Y2 Apps](docs/play-on-y2.md#2-get-the-tools-and-download-y2-apps).
+3. [Build the update and the games](docs/play-on-y2.md#3-build-the-update-and-the-games).
+4. [Install the launcher update](docs/play-on-y2.md#4-install-the-launcher-update).
+5. [Open Home → Games and play Orbit Break](docs/play-on-y2.md#5-start-the-player-and-open-orbit-break).
+
+**Before you install** — The manual USB installation procedures are experimental. An interruption can leave the player unable to start. A later Reborn update may remove Games. You can [try all six apps on a Mac](#try-it-on-mac) without changing your player.
+
+### Part 2. Add games over USB
+
+Once you can open **Home → Games**, [copy the four prepared game folders](docs/play-on-y2.md#part-2-add-a-game) while the player is on. The grid below shows all six apps after the transfer.
 
 ![Orbit Break selected in the Games grid](docs/menu.png) ![Snake selected](docs/menu2.png)
 
-**[Build your first game](starter/README.md)** · [USB games and controls](docs/signed-games.md) · [Hardware tests](docs/usb-device.md) · [Design](docs/proposal.md)
+[Screenshots](docs/app-style.md) · [Game controls](docs/signed-games.md#play) · [Make your own game](starter/README.md)
 
 ## Games on Home
 
-The [current Reborn patch](integration/reborn-apps.patch) adds **Home → Games**. Press Center to open a 3 × 2 grid. Turn the wheel to move across the icons, then press Center to launch. Back leaves a game, then Back again returns to Home. Use **Settings → Library → Home Menu** to hide Games or hold Center and turn the wheel to move it. Press Center to place it.
+After setup, **Home → Games** opens a grid with Orbit Break and Wheel Check. To show or hide Games, open **Settings → Library → Home Menu**, highlight Games and press Center. To move it, hold Center, turn the wheel and press Center to place it.
 
 ![Games selected on Home](docs/home-games.png) ![Games switch in Home Menu](docs/home-menu-games.png)
-
-These are Reborn previews with sample media. On the [physical Y2](docs/usb-device.md), the owner confirmed that Games opened on Home, a game launched and both Back presses worked. The Diagnostics shortcut remains available. Adding Games to Home requires a Reborn system change. Existing signed game packages work unchanged.
 
 ## Write a game without cloning this repository
 
@@ -22,7 +38,7 @@ These are Reborn previews with sample media. On the [physical Y2](docs/usb-devic
 
 ## Try it on Mac
 
-Use a Mac with Apple Command Line Tools and Python 3 installed. From the project root, run the following commands.
+Install Apple Command Line Tools and Python 3. Download and extract [the project source](https://github.com/frike/y2-apps/archive/refs/heads/main.zip) or use your existing copy. Open Terminal in the folder containing `tools` and run the following commands.
 
 ```sh
 python3 -m venv build/venv
@@ -36,20 +52,22 @@ Left, Right and scrolling move one icon at a time. Up and Down move between rows
 
 | App | Controls |
 | --- | --- |
-| Orbit Break | Press Space to serve, pause or resume. Move the paddle with Left and Right, A and D, the trackpad or mouse. Catch the turquoise capsule for a wider paddle and the heart for an extra life. Esc exits the game. |
+| Orbit Break | Press Return or Space to serve, pause or resume. Move the paddle with Left and Right, A and D, the trackpad or mouse. Catch the turquoise power-up for a wider paddle and the heart for an extra life. Esc exits the game. |
 | Downhill | Steer with Left and Right. Press Return to jump over logs. |
 | Maze Escape | Choose a direction with the arrows and press Return to glide to the next fork. |
 | Snake | Turn left or right. Hold Return to slow down. |
 | Space Courier | Move around the planet with the arrows. Press Return to change orbits. |
 | Wheel Check | Scroll or use Up and Down to turn. Test Left, Right, Return and Space. The four counters record button presses. Click the wheel to simulate presses. R clears the counters. |
 
-Press Space to pause or resume. Orbit Break has six levels. The native demo is silent and keeps the best score for one app session. The launcher limits each session to 15 minutes. A timeout ends the app and returns to the menu.
+Press Space to pause or resume. Orbit Break has six levels. The native demo is silent and keeps the best score for one app session. On the Y2, Reborn limits a Games session to 15 minutes.
 
 [Game screen](docs/orbit.png) · [Wheel screen](docs/wheel.png) · [Test notes](docs/testing.md) · [Foreground app design](docs/proposal.md)
 
-## Add a game
+## Developer reference
 
-If you already have this checkout and a compatible player, follow [the single-game build instructions](docs/signed-games.md) to sign a hosted ARM game. Signing authorizes trusted native code. These applications run in separate processes under a low-privilege account without a full sandbox.
+To build one game for a Y2 that already has Games, follow [the single-game instructions](docs/signed-games.md#build-a-new-game). Sign only code you trust. Apps run as a low-privilege user without a full sandbox.
+
+[Build details](integration/README.md) · [How Reborn runs an app](docs/hosted.md) · [Hardware test report](docs/usb-device.md) · [Design](docs/proposal.md)
 
 ### Bundled Mac and development apps
 
@@ -87,7 +105,9 @@ Use a 256 × 256 PNG. Copy it byte for byte to .DirIcon. Use lowercase letters, 
 
 The local build pins SHA-256 digests of the four files. The launcher checks them at startup and again before launch. New folders on a card cannot authorize themselves. These checks cover accidental changes and ordinary file substitution. They do not authenticate the author or protect against an attacker able to change the build or the running process. Keep the bundle private. The Mac implementation starts a process by path after checking it. Linux starts the verified file descriptor.
 
-## Rebuild
+### Rebuild the desktop and standalone test programs
+
+These commands are for developers testing on a computer. For the files you install on your player, use [Part 1 of the guide](docs/play-on-y2.md#part-1-add-the-y2-apps-launcher-to-y2reborn).
 
 Use Apple command line tools for the Mac build and Python 3 with Pillow 10 or later for both targets. For ARM use Zig 0.14.1 on PATH or the ziglang Python package of that version. The artwork is bundled. Regenerating the original SVG illustrations with tools/art.py is optional and requires Playwright and local Chrome.
 
@@ -101,13 +121,3 @@ tests/arm.sh
 To use a separate Python environment for Pillow, set `PIL_PYTHON` to its Python executable. The ARM test uses Docker with ARMv7 emulation and a pre-existing alpine:latest image. It runs offline as an unprivileged user with read-only mounts.
 
 The DM Sans font is from the [DM Fonts project](https://github.com/googlefonts/dm-fonts/tree/d0520ba03bd780f5dccb3024854463d44f699b78/Sans). Its [SIL Open Font License](fonts/OFL.txt) is included in both builds. Glyphs are prepared at build time.
-
-## Reborn integration experiment
-
-[Hosted ARM build](docs/hosted.md) · [Settings and update study](docs/developer-setup.md)
-
-The public firmware cannot launch an AppDir from a music card. The local build opens the same launcher from **Games** and **Diagnostics → Y2 Apps · Lab**. Reborn and the foreground client use a private socket. Reborn owns the display, controls and audio. No SSH key is required. The launcher retains both bundled AppDirs and discovers owner-signed games on internal storage and microSD.
-
-The normal ARM target remains a standalone development tool. Its `--probe` checks the framebuffer and the input names. Its interactive mode requires exclusive display access and refuses to run as root. The first lab used `build/hosted`. The USB-capable lab uses `build/usb` and `build/media`.
-
-The owner confirmed that Orbit Break ran on an Innioasis Y2. The [hardware test record](docs/device-test.md) covers the verified backup, system write and remaining tests. An official update replaces the system image and can remove local additions.

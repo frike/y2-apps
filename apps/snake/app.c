@@ -51,23 +51,26 @@ static Pt free_cell(void) {
     return (Pt){0, 0};
 }
 static void garden(void) {
-    field_sky(0x0d1f39, 0x261d51, 180);
+    rect(0, 35, W, 303, 0x346947);
     for (int y = 0; y < ROWS; y++)
         for (int x = 0; x < COLS; x++) {
             int a = px(x), b = py(y);
-            unsigned c = mix(0x103044, 0x28204c, 16 * y);
-            rect(a - 9, b - 9, 17, 17, (x + y) % 2 ? c : mix(c, 0x397db1, 16));
-            rect(a, b, 1, 1, 0x42517b);
+            rect(a - 9, b - 9, STEP, STEP, (x + y) % 2 ? 0xd8df9b : 0xe2e8a7);
+            if (hash32(y * COLS + x) % 8 == 1) {
+                rect(a - 4, b, 2, 3, 0xb9cc7b);
+                rect(a, b - 2, 2, 4, 0xb9cc7b);
+            }
             if (rock(x, y)) {
-                rounded(a - 8, b - 8, 17, 17, 4, 0x6357b8);
-                rounded(a - 8, b - 8, 17, 13, 4, 0x9792ed);
-                rect(a - 5, b - 7, 9, 2, 0xd1d4ff);
-                rect(a - 4, b + 1, 3, 2, 0x7774d9);
+                rect(a - 9, b - 8, 18, 17, 0x554331);
+                rect(a - 8, b - 8, 16, 13, 0x9a7951);
+                rect(a - 8, b - 8, 16, 3, 0x76604a);
+                rect(a - 6, b - 5, 9, 2, 0xc49d68);
+                rect(a + 2, b, 4, 3, 0x795b3b);
             }
         }
     for (int y = 0; y < ROWS; y += 3)
         for (int x = 0; x < 2; x++)
-            triangle(x ? 469 : 10, py(y), 6, x ? 1 : -1, 0x519bbb);
+            triangle(x ? 469 : 10, py(y), 6, x ? 1 : -1, 0xc4d990);
     memcpy(backdrop, fb, sizeof fb);
 }
 static void start_level(void) {
@@ -140,7 +143,7 @@ static void advance(void) {
         snprintf(reward, sizeof reward, "+%d", 20 * chain);
         shout(px(p.x), py(p.y), reward, TEAL);
         energy = clamp(energy + 64, 0, 240);
-        burst(px(p.x), py(p.y), PINK);
+        burst(px(p.x), py(p.y), RED);
         if (++eaten == goal) {
             earn(100 * level);
             finish();
@@ -155,21 +158,61 @@ static void advance(void) {
         }
     }
 }
-static void apple(int x, int y, unsigned c) {
-    circle(x, y + 3, 9, 0x10213e);
-    disk(x - 3, y, 6, c);
-    disk(x + 3, y, 6, c);
-    rounded(x - 6, y + 1, 13, 7, 3, mix(c, 0xaf195c, 65));
-    rect(x - 5, y - 3, 4, 2, PAPER);
-    rect(x - 1, y - 9, 2, 5, 0xe29b63);
-    rounded(x + 1, y - 10, 6, 4, 2, TEAL);
+static void apple(int x, int y, int size, unsigned c) {
+    unsigned colors[] = {INK, c, PAPER, 0x32854e, c == GOLD ? 0xcb7215 : 0xb92f19};
+    sprite(x - size * 4, y - size * 5, size,
+           ".....333.\n...0.33..\n.0000000.\n011141110\n012111110\n011111140\n"
+           "011111140\n.0144440.\n..00000..", colors);
+}
+#define TITLE_SCENE
+static void title_scene(void) {
+    rect(0, 0, W, 263, 0xffdf8d);
+    disk(364, 113, 81, PAPER);
+    for (int i = 0; i < 13; i++) {
+        int x = i * 41, y = 188 + hash32(i) % 42;
+        disk(x, y, 42, 0xa2bd57);
+        disk(x, y + 32, 45, 0x5d9f4b);
+        disk(x, y + 64, 53, 0x23704c);
+    }
+    for (int i = 0; i < 36; i++) {
+        int x = hash32(i) % 480, y = 214 + hash32(i + 8) % 50;
+        rect(x, y, 4, 8, i % 4 ? 0x9ac44e : PAPER);
+        rect(x - 2, y + 2, 8, 4, i % 4 ? 0x9ac44e : PAPER);
+        if (!(i % 4))
+            rect(x, y + 2, 4, 4, GOLD);
+    }
+    static const char *body_map =
+        "....................0000000000....\n"
+        "...................033333333330...\n"
+        "..................03333300033330..\n"
+        "......000000......03111022203330..\n"
+        ".....03333330.....01111022003330..\n"
+        "....0333311330....011110220011110.\n"
+        "...033111113330...011111000111110.\n"
+        "...031114111330...011111111111010.\n"
+        "000311144411133000111110111111110.\n"
+        "333111444411111333111111000000000.\n"
+        "11111444114111111111111444444440..\n"
+        "1111444100141111111114444444440...\n"
+        "4444440....0144444444440000000....\n"
+        "000000......00000000000...........";
+    const unsigned colors[] = {INK, 0x189050, PAPER, 0x8dd149, GOLD};
+    sprite(-6, 112, 9, body_map, colors);
+    rect(232, 153, 5, 5, PAPER);
+    rect(282, 193, 47, 6, 0xd43219);
+    rect(329, 188, 10, 5, 0xd43219);
+    rect(329, 199, 10, 5, 0xd43219);
+    apple(387, 181, 8, RED);
+    for (int i = 0; i < 3; i++)
+        star(352 + i * 39, i == 1 ? 122 : 131, 6, PRINT);
+    wordmark(240, 54, &snake_title, PAPER);
 }
 static void draw_game(void) {
     memcpy(fb, backdrop, sizeof fb);
-    apple(px(fruit.x), py(fruit.y), PINK);
+    apple(px(fruit.x), py(fruit.y), 2, RED);
     if (bonus) {
         int x = px(gold.x), y = py(gold.y);
-        apple(x, y, GOLD);
+        apple(x, y, 2, GOLD);
         star(x + 9, y - 7, 2 + (frames / 16) % 3, PAPER);
         rect(x - 9, y + 10, bonus * 18 / 480, 2, GOLD);
     }
@@ -181,13 +224,13 @@ static void draw_game(void) {
         Pt p = body[i];
         int x = px(p.x), y = py(p.y);
         int r = i == length - 1 ? 6 : i ? 8 : 9;
-        unsigned c = i ? mix(TEAL, 0x278ce5, i * 208 / length) : 0xc1ff87;
+        unsigned c = i ? (i % 3 ? 0x13804c : 0x339b45) : 0x065c3d;
         if (i && abs(body[i - 1].x - p.x) + abs(body[i - 1].y - p.y) == 1)
             rect(x - 6 + (body[i - 1].x - p.x) * 9, y - 6 + (body[i - 1].y - p.y) * 9, 13, 13, c);
-        rounded(x - r, y - r + 2, r * 2 + 1, r * 2 + 1, 5, 0x10233b);
-        rounded(x - r, y - r, r * 2 + 1, r * 2 + 1, 5, mix(c, 0x007589, 110));
+        rounded(x - r, y - r + 2, r * 2 + 1, r * 2 + 1, 5, INK);
+        rounded(x - r, y - r, r * 2 + 1, r * 2 + 1, 5, mix(c, INK, 110));
         rounded(x - r, y - r, r * 2 + 1, r * 2 - 2, 5, c);
-        rect(x - 4, y - r + 2, 7, 1, mix(c, PAPER, 145));
+        rect(x - 4, y - r + 2, 7, 1, 0x86c952);
         if (!i) {
             for (int j = -1; j <= 1; j += 2) {
                 int a = x + dx[dir] * 4 + dy[dir] * 5 * j, b = y + dy[dir] * 4 + dx[dir] * 5 * j;
@@ -196,19 +239,19 @@ static void draw_game(void) {
             }
             if (frames % 90 < 28)
                 rect(x + dx[dir] * 11 - 1, y + dy[dir] * 11 - 1, 3 + abs(dx[dir]) * 2,
-                     3 + abs(dy[dir]) * 2, PINK);
+                     3 + abs(dy[dir]) * 2, RED);
         } else if (i % 2 == 0)
-            rect(x - 2, y - 2, 4, 3, mix(c, PAPER, 90));
+            rect(x - 2, y - 2, 4, 3, GOLD);
     }
     char info[32];
     snprintf(info, sizeof info, "%d / %d fruit", eaten, goal);
     hud(info, -1);
-    rect(15, 333, 450, 3, 0x323d64);
-    rect(15, 333, 450 * energy / 240, 3, TEAL);
+    rect(15, 333, 450, 3, INK);
+    rect(15, 333, 450 * energy / 240, 3, GOLD);
     if (chain > 1) {
         snprintf(info, sizeof info, "x%d", chain);
-        label(99, 24, BODY, info, PINK);
-        rect(99, 28, timer * 25 / 420, 2, PINK);
+        label(119, 24, BODY, info, RED);
+        rect(119, 28, timer * 25 / 420, 2, RED);
     }
 }
 static bool rules_test(void) {

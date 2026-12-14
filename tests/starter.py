@@ -9,6 +9,8 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
+from PIL import Image, ImageChops
+
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = Path(sys.executable)
 OPENSSL = os.getenv('OPENSSL', 'openssl')
@@ -41,6 +43,20 @@ def check_package(folder, signed):
         assert (folder / 'SHA256SUMS.sig').stat().st_size == 64
 
 
+def check_title(demo):
+    preview = demo / 'build/preview.png'
+    entry = demo / (ID + '.desktop')
+    original = entry.read_bytes()
+    with Image.open(preview) as image:
+        before = image.convert('RGB')
+    entry.write_bytes(original.replace(b'Name=Star Catch', b'Name=' + b'W' * 19))
+    run(PYTHON, 'game.py', 'test', cwd=demo)
+    with Image.open(preview) as image:
+        bounds = ImageChops.difference(before, image.convert('RGB')).getbbox()
+    assert bounds and bounds[0] >= 20 and bounds[2] <= 460 and bounds[3] < 94, bounds
+    entry.write_bytes(original)
+
+
 def exercise(folder, launcher):
     run(PYTHON, 'tools/starter.py', '--check', cwd=ROOT)
     with ZipFile(ROOT / 'starter/y2-game-starter.zip') as archive:
@@ -48,6 +64,7 @@ def exercise(folder, launcher):
     demo = folder / 'y2-game-starter'
     assert (demo / 'src/hosted.c').is_file() and not (folder / 'src').exists()
     run(PYTHON, 'game.py', 'test', cwd=demo)
+    check_title(demo)
     run(PYTHON, '-c', PLAY, cwd=demo, SDL_VIDEODRIVER='dummy')
     run(PYTHON, 'game.py', 'arm', cwd=demo)
     unsigned = demo / 'build/unsigned' / (ID + '.AppDir')

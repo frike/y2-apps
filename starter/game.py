@@ -48,7 +48,7 @@ def metadata():
 
 
 def compile_game(tmp, title, arm):
-    subprocess.run([sys.executable, SDK / 'tools/type.py', tmp / 'glyphs.h'], cwd=SDK, check=True)
+    subprocess.run([sys.executable, SDK / 'tools/type.py', tmp / 'glyphs.h', title], cwd=SDK, check=True)
     flags = ['-O2', '-Wall', '-Wextra', '-Wno-unused-parameter', '-I', SDK / 'src', '-I', tmp,
              f'-DGAME_NAME="{title}"',
              SDK / 'src/common.c', HERE / 'game.c']

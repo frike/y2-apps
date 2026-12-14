@@ -78,41 +78,72 @@ static void generate(void) {
         }
     }
 }
+static void stone(int x, int y, int width, int height, unsigned n) {
+    unsigned c = mix(0x986039, 0xe7ba76, 80 + n % 103);
+    rect(x, y, width, height, 0x613c29);
+    rect(x + 1, y + 1, width - 2, height - 5, c);
+    rect(x + 1, y + 1, width - 2, 2, mix(c, PAPER, 96));
+    if (n % 4 == 0) {
+        rect(x + 4, y + 6, 4, 3, mix(c, INK, 70));
+        rect(x + 8, y + 9, 3, 2, mix(c, INK, 70));
+    }
+    if (n % 6 == 0) {
+        rect(x, y, width - 3, 4, 0x4a772e);
+        rect(x + 4, y, 4, 9, 0x4a772e);
+        rect(x + 6, y + 6, 5, 6, 0x74923e);
+        rect(x, y, width / 2, 2, 0x9eb94b);
+    }
+}
+static void explorer(int x, int y, int size, int has_key) {
+    const unsigned colors[] = {INK, 0xe53e1b, RED, PAPER, has_key ? TEAL : GOLD};
+    sprite(x - size * 5, y - size * 5, size,
+           "..222222..\n.23332222.\n2222222221\n2200000001\n2100300300\n"
+           "1100300300\n.10000000.\n.44444444.\n.10022001.\n..11..11..", colors);
+}
+#define TITLE_SCENE
+static void title_scene(void) {
+    for (int j = 0; j < 9; j++)
+        for (int i = 0; i < 10; i++)
+            stone(i * 56 - (j % 2) * 28, j * 32, 56, 32, hash32(10 * j + i));
+    for (int i = 0; i < 3; i++) {
+        int r = 104 - 14 * i;
+        unsigned c = i == 0 ? 0x583926 : i == 1 ? 0xedb460 : INK;
+        disk(240, 179, r, c);
+        rect(240 - r, 179, r * 2 + 1, 84, c);
+    }
+    rect(0, 241, W, 22, 0x664127);
+    for (int i = 0; i < 10; i++)
+        stone(i * 50, 241, 50, 24, hash32(i));
+    for (int i = 0; i < 2; i++) {
+        int x = i ? 390 : 90;
+        const unsigned colors[] = {INK, RED, GOLD, PAPER, 0x412f1e};
+        sprite(x - 25, 115, 5,
+               "....1.....\n...11.....\n...121.1..\n..1121.11.\n.11221121.\n.12221221.\n"
+               ".12232221.\n..233322..\n..223322..\n.00000000.\n..444444..\n...0000...\n"
+               "....44....\n....44....\n....00....", colors);
+    }
+    explorer(205, 200, 8, 0);
+    const unsigned colors[] = {GOLD, PAPER, 0xd27521};
+    sprite(241, 155, 5, ".......000.\n......01000\n......0..00\n......00000\n"
+                        ".....00022.\n....002....\n...002.....\n..000......\n.00200.....\n"
+                        "000.02.....\n.200.......", colors);
+    star(259, 141, 5, PAPER);
+    star(303, 187, 4, PAPER);
+    wordmark(240, 42, &maze_title, GOLD);
+}
 static void paint_maze(void) {
-    field_sky(0x0b1535, 0x151139, 100);
+    rect(0, 35, W, 303, 0x443325);
     int r = unit / 2;
     for (int j = 0; j < h; j++)
         for (int i = 0; i < w; i++) {
             int k = j * STRIDE + i, x = px(k) - r, y = py(k) - r;
             unsigned n = hash32(k + level * 13);
             if (open_tile[k]) {
-                rect(x, y, unit, unit, 0x10142e);
-                rect(x + 1, y + 1, unit - 2, unit - 2, 0x141935);
+                rect(x, y, unit, unit, 0x182b29);
                 if (n % 2)
-                    rect(x + 4, y + 6, 3, 2, 0x272d51);
-                continue;
-            }
-            unsigned c = mix(0x343b75, 0x34678f, n % 165);
-            if (level % 2 == 0)
-                c = mix(c, 0x824197, 110);
-            rounded(x, y, unit, unit, 4, 0x22284b);
-            rounded(x, y, unit - 1, unit - 5, 4, c);
-            rect(x + 3, y + 1, unit - 7, 2, mix(c, 0xa9d7fd, 99));
-            rect(x + 4, y + unit - 4, unit - 8, 2, 0x292f5b);
-            if (n % 4 == 0) {
-                rect(x + 4, y + 6, 4, 3, mix(c, INK, 81));
-                rect(x + 7, y + 9, 4, 2, mix(c, INK, 81));
-            }
-            if (n % 7 == 0) {
-                rounded(x + r, y + unit - 8, 5, 8, 2, 0x258184);
-                rounded(x + r - 5, y + unit - 9, 6, 5, 2, 0x35b68f);
-            }
-            if (n % 13 == 0) {
-                rounded(x + r - 4, y + r - 4, 9, 10, 3, 0x302043);
-                disk(x + r, y + r - 5, 5, 0xfd7560);
-                disk(x + r, y + r - 6, 3, GOLD);
-                star(x + r, y + r - 7, 2, PAPER);
-            }
+                    rect(x + 4, y + 6, 3, 2, 0x28413a);
+            } else
+                stone(x, y, unit, unit, n);
         }
     memcpy(dungeon, fb, sizeof fb);
 }
@@ -208,28 +239,28 @@ static void draw_game(void) {
     memcpy(fb, dungeon, sizeof fb);
     for (int k = 0; k < CELLS; k++) {
         if (visited[k])
-            disk(px(k), py(k), 2, 0x6860a6);
+            disk(px(k), py(k), 2, 0x957e53);
         if (gems[k])
             jewel(px(k), py(k), 6, ICE);
     }
     int x = px(exitway), y = py(exitway);
-    unsigned c = got ? TEAL : VIOLET;
+    unsigned c = got ? TEAL : GOLD;
     rounded(x - 10, y - 11, 21, 22, 6, c);
-    rounded(x - 7, y - 8, 15, 20, 5, 0x322359);
+    rounded(x - 7, y - 8, 15, 20, 5, 0x493423);
     if (got) {
         for (int i = 0; i < 3; i++)
             rect(x - 5, y - 6 + (i * 5 + frames / 8) % 15, 11, 2, TEAL);
     } else {
         circle(x, y - 2, 4, GOLD);
-        disk(x, y - 2, 2, HUD);
+        disk(x, y - 2, 2, INK);
         rect(x - 5, y - 1, 11, 7, GOLD);
-        rect(x, y + 1, 2, 3, HUD);
+        rect(x, y + 1, 2, 3, INK);
     }
     if (!got) {
         x = px(key);
         y = py(key);
         circle(x - 4, y - 4, 6, GOLD);
-        disk(x - 4, y - 4, 3, HUD);
+        disk(x - 4, y - 4, 3, INK);
         for (int i = 0; i < 9; i++)
             rect(x + i - 1, y + i - 1, 4, 4, GOLD);
         rect(x + 2, y + 7, 4, 3, GOLD);
@@ -242,11 +273,11 @@ static void draw_game(void) {
         int k = player, d = aim;
         for (int i = 0; i < 8; i++) {
             int p = k + dir4[d];
-            disk((px(k) + px(p)) / 2, (py(k) + py(p)) / 2, 1, 0x69bead);
+            disk((px(k) + px(p)) / 2, (py(k) + py(p)) / 2, 1, TEAL);
             if (p == exitway || (p == key && !got))
                 break;
             if (!gems[p])
-                disk(px(p), py(p), 2, 0x69bead);
+                disk(px(p), py(p), 2, TEAL);
             d = continuation(p, d);
             if (d < 0)
                 break;
@@ -258,20 +289,13 @@ static void draw_game(void) {
     }
     x += a * travel / 14;
     y += b * travel / 14;
-    rounded(x - 9, y + 6, 19, 6, 3, 0x090d20);
-    rect(x - 6, y + 5, 4, 5, 0xee7247);
-    rect(x + 3, y + 5, 4, 5, 0xee7247);
-    rounded(x - 9, y - 10, 19, 17, 6, 0xff784d);
-    rounded(x - 8, y - 10, 17, 13, 5, 0xffbd5e);
-    rounded(x - 7, y - 5, 15, 10, 4, 0x35223f);
-    rect(x - 4, y - 2, 2, 4, PAPER);
-    rect(x + 3, y - 2, 2, 4, PAPER);
-    rect(x - 5, y - 9, 7, 2, 0xffebad);
-    rect(x - 5, y + 5, 11, 2, got ? TEAL : PINK);
+    explorer(x, y, 2, got);
     char info[32];
-    snprintf(info, sizeof info, "%s      %d/%d", got ? "Exit" : "Key", treasure, gemcount);
+    snprintf(info, sizeof info, "%d/%d", treasure, gemcount);
     hud(info, -1);
-    jewel(418, 17, 6, ICE);
+    int gem = 449 - measure(BODY, info);
+    jewel(gem, 17, 7, ICE);
+    end_label(gem - 19, 24, BODY, got ? "Exit" : "Key", got ? TEAL : GOLD);
 }
 static bool rules_test(void) {
     for (int goal = 0; goal < 2; goal++) {

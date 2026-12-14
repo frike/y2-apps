@@ -21,45 +21,76 @@ static int rad(int n) { return n ? OUTER : INNER; }
 static Pt pos(int a, int r) {
     return (Pt){CX + r * sn[wrap(a)] / 4096, CY - r * sn[wrap(a + 360)] / 5620};
 }
-static void planet(void) {
+static void planet(int cx, int cy, int size) {
     for (int y = -58; y <= 58; y++)
         for (int x = -82; x <= 82; x++) {
             int d = x * x + y * y, u = x - y / 4, v = y + x / 4, r = u * u + v * v * 14;
             unsigned c = 0;
             if (d <= 43 * 43) {
-                c = mix(0xffcc88, 0xc93c83, (y + 43) * 3);
                 int k = (v + 64) % 18;
-                if (k < 6)
-                    c = mix(c, 0xff7784, 95);
-                if (k == 7)
-                    c = mix(c, 0xffdcc2, 135);
+                c = k < 4 ? 0xf58d32 : k < 7 ? 0xffdf7c : GOLD;
                 if ((x + 15) * (x + 15) + (y + 11) * (y + 11) > 43 * 43)
-                    c = mix(c, 0x522184, 136);
-                if (d > 41 * 41)
-                    c = mix(c, 0xffb7a3, 144);
+                    c = k < 4 ? 0x983f22 : 0xd96424;
             }
             if (((r >= 3400 && r <= 5080) || (r >= 5400 && r <= 5870)) && (d > 43 * 43 || v >= 0))
-                c = v >= 0 ? 0xffbe94 : 0x9a6fd0;
+                c = v >= 0 ? PAPER : 0xbe733d;
             if (c)
-                rect(CX + x, CY + y, 1, 1, c);
+                rect(cx + x * size, cy + y * size, size, size, c);
         }
-    star(212, 168, 4, PAPER);
+}
+static void space(void) {
+    rect(0, 0, W, H, 0x0d303c);
+    for (int i = 0; i < 245; i++) {
+        unsigned n = hash32(i + 197);
+        star(n % W, (n >> 11) % H, i % 23 ? 0 : 3, i % 5 ? 0x57999d : PAPER);
+    }
+}
+#define TITLE_SCENE
+static void title_scene(void) {
+    space();
+    for (int i = 0; i < 14; i++)
+        for (int j = 0; j < 20 + i * 5; j++)
+            rect(hash32(i + 8) % W - j, (hash32(i) % 224) + j / 2, 2, 2, 0x1b5763);
+    planet(86, 260, 2);
+    for (int i = 0; i < 148; i++) {
+        int x = 356 + i * 2 / 3, y = 152 - i * 4 / 5;
+        int w = (148 - i) * (148 + i) / 640;
+        for (int j = -w; j <= w; j++)
+            rect(x + j, y + j * 4 / 5, 3, 3, i > 113 ? RED : j < w / 3 ? PAPER : 0xa2beb2);
+    }
+    for (int i = 0; i < 88; i++) {
+        int x = 356 - i * 2 / 3, y = 152 + i * 4 / 5;
+        int w = (88 - i) / 4;
+        for (int j = -w; j <= w; j++)
+            rect(x + j, y + j * 4 / 5, 3, 3, abs(j) < w / 2 ? PAPER : ICE);
+    }
+    for (int i = -1; i <= 1; i += 2)
+        for (int j = 0; j < 54; j++) {
+            int a = 340 + j, b = 171 - j * 6 / 5;
+            for (int k = 23 + abs(j - 29) / 3; k < 55 - j * 3 / 5; k++)
+                rect(a + k * i, b + k * i * 4 / 5, 2, 2, i < 0 ? RED : 0xd83c23);
+        }
+    disk(408, 89, 22, INK);
+    disk(408, 89, 16, 0x409999);
+    disk(402, 83, 6, PAPER);
+    wordmark(141, 65, &space_title, GOLD);
+    wordmark(140, 132, &courier_title, PAPER);
 }
 static void background_space(void) {
     for (int i = 0; i < CYCLE; i++)
         sn[i] = (int)(4096 * sin(i * 6.28318530718 / CYCLE));
-    field_sky(0x0c1035, 0x462069, 380);
+    space();
     for (int i = 0; i < 2; i++)
         for (int j = 0; j < CYCLE; j++) {
             Pt p = pos(j, rad(i));
-            rect(p.x - 1, p.y - 1, 3, 3, 0x493568);
+            rect(p.x - 1, p.y - 1, 3, 3, 0x164452);
             if ((j / 15) % 2)
-                rect(p.x, p.y, 2, 2, 0x8274b9);
+                rect(p.x, p.y, 2, 2, 0x659ca1);
         }
-    disk(436, 73, 11, 0x6a66c9);
-    disk(440, 71, 10, 0x433885);
-    disk(433, 69, 2, 0x9295f8);
-    planet();
+    disk(436, 73, 11, 0x76a7a5);
+    disk(440, 71, 10, 0x0d303c);
+    disk(433, 69, 2, 0xa6d9cd);
+    planet(CX, CY, 1);
     memcpy(sky, fb, sizeof fb);
 }
 static void route(void) {
@@ -103,8 +134,8 @@ static void advance(void) {
         if (!grace && touches(r->angle, r->lane, r->lane ? 26 : 42)) {
             grace = 240;
             clean = remaining = 0;
-            burst(ship.x, ship.y, PINK);
-            shout(ship.x, ship.y, "Shield on", 0xff8c9c);
+            burst(ship.x, ship.y, RED);
+            shout(ship.x, ship.y, "Shield on", RED);
             if (!--lives) {
                 stop("Hull breached");
                 return;
@@ -125,7 +156,7 @@ static void advance(void) {
             clean = 0;
             if (lives < 3) {
                 lives++;
-                shout(ship.x, ship.y, "Heart +1", PINK);
+                shout(ship.x, ship.y, "Heart +1", RED);
             } else {
                 earn(100);
                 shout(ship.x, ship.y, "Bonus +100", GOLD);
@@ -140,16 +171,16 @@ static void advance(void) {
 }
 static void asteroid(Pt p, int n) {
     int x = p.x, y = p.y;
-    disk(x, y + 1, 13, 0x271739);
-    disk(x - 3, y - 2, 10, 0xbc5366);
-    disk(x + 3, y + 1, 9, 0x803b64);
-    disk(x + 1, y + 1, 6, 0x5d345c);
+    disk(x, y + 1, 13, 0x071d24);
+    disk(x - 3, y - 2, 10, 0xdb5735);
+    disk(x + 3, y + 1, 9, 0xa33e28);
+    disk(x + 1, y + 1, 6, 0x733225);
     disk(x - 3, y - 4, 5, 0xfd8c6b);
-    disk(x - 3, y - 4, 3, 0xa34b61);
+    disk(x - 3, y - 4, 3, 0x983a1f);
     disk(x + 5, y - 3, 2, 0xf57b68);
     rect(x - 7, y + 5, 4, 2, 0xff886c);
     for (int i = 0; i < 4; i++)
-        rect(x - 9 + i * 5, y + 15 + (n + i) % 2, 3, 2, PINK);
+        rect(x - 9 + i * 5, y + 15 + (n + i) % 2, 3, 2, RED);
 }
 static void draw_game(void) {
     memcpy(fb, sky, sizeof fb);
@@ -157,7 +188,7 @@ static void draw_game(void) {
     Pt pad = pos(dock, rad(!pickup)), boxpos = pos(parcel, rad(pickup)), p = pos(angle, radius);
     int x = pad.x, y = pad.y;
     circle(x, y, 18 + wave, cargo ? TEAL : 0x457787);
-    circle(x, y, 15 + wave, 0x103152);
+    circle(x, y, 15 + wave, 0x0f3934);
     for (int i = -1; i <= 1; i += 2) {
         rect(x + 12 * i - 2, y - 9, 5, 19, 0x469b9d);
         rect(x + 12 * i - 2, y - 10, 5, 4, TEAL);
@@ -174,7 +205,7 @@ static void draw_game(void) {
     if (!cargo) {
         x = boxpos.x;
         y = boxpos.y;
-        circle(x, y, 16 + wave, 0x604570);
+        circle(x, y, 16 + wave, 0x795432);
         rounded(x - 11, y - 10, 23, 22, 4, 0xbf572b);
         rect(x - 10, y - 9, 21, 17, GOLD);
         rect(x - 10, y - 9, 21, 4, 0xffefb4);
@@ -186,20 +217,20 @@ static void draw_game(void) {
     x = p.x;
     y = p.y;
     if (grace && (frames / 10) % 2) {
-        circle(x, y, 19, PINK);
-        circle(x, y, 17, HUD);
+        circle(x, y, 19, RED);
+        circle(x, y, 17, INK);
     }
     // A compact winged shuttle. Its exhaust grows while moving between rings.
     int fire = 6 + (frames / 5) % 5 + (radius != rad(lane) ? 7 : 0);
     for (int i = 0; i < fire; i++)
         rect(x - 4 + i * 4 / fire, y + 8 + i, 9 - 2 * i * 4 / fire, 1, i < fire / 2 ? PAPER : ICE);
     for (int j = 0; j < 12; j++)
-        rect(x - 6 - j, y - 1 + j, 13 + 2 * j, 1, j < 9 ? 0x7286ef : 0x524ab4);
+        rect(x - 6 - j, y - 1 + j, 13 + 2 * j, 1, j < 9 ? 0xff5938 : 0xbf391d);
     for (int j = 0; j < 24; j++) {
         int w = clamp(1 + j / 2, 1, 8);
-        rect(x - w, y - 15 + j, 2 * w + 1, 1, j < 5 ? PINK : j > 19 ? 0xb5c4ed : PAPER);
+        rect(x - w, y - 15 + j, 2 * w + 1, 1, j < 5 ? RED : j > 19 ? 0x99c9c4 : PAPER);
     }
-    disk(x, y - 3, 6, 0x202657);
+    disk(x, y - 3, 6, 0x163439);
     disk(x, y - 4, 4, ICE);
     rect(x - 2, y - 6, 3, 2, PAPER);
     if (cargo) {
@@ -209,7 +240,7 @@ static void draw_game(void) {
     char info[48];
     snprintf(info, sizeof info, "%s    %d / %d", cargo ? "Dock" : "Pick up", packages, goal);
     hud(info, lives);
-    rect(0, 335, 480, 3, 0x493568);
+    rect(0, 335, 480, 3, 0x164452);
     rect(0, 335, remaining * 480 / 1200, 3, cargo ? TEAL : GOLD);
 }
 static bool rules_test(void) {

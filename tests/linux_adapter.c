@@ -67,10 +67,18 @@ int main(void) {
         display();
         uint8_t *first = base + fi.line_length + 2 * (bits / 8);
         assert(!base[0] && !first[-1] && !base[(HEIGHT + 1) * fi.line_length]);
-        if (bits == 16)
-            assert(*(uint16_t *)first == ((1 << 11) | (4 << 5) | 4));
-        else
-            assert(*(uint32_t *)first == 0xff0b1026);
+        assert(fb[0] == rgb(INK));
+        for (int y = 0; y < HEIGHT; y++) {
+            const uint8_t *line = first + y * fi.line_length;
+            for (int x = 0; x < WIDTH; x++) {
+                const uint8_t *rgba = (const uint8_t *)&fb[y * WIDTH + x];
+                unsigned r = rgba[0], g = rgba[1], b = rgba[2];
+                if (bits == 16)
+                    assert(((const uint16_t *)line)[x] == ((r / 8 << 11) | (g / 4 << 5) | b / 8));
+                else
+                    assert(((const uint32_t *)line)[x] == (0xff000000u | r << 16 | g << 8 | b));
+            }
+        }
         action();
         display();
         for (int frame = 0; frame < 160; frame++) {

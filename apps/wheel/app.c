@@ -1,4 +1,7 @@
-#include "ui.h"
+#include "platform.h"
+enum { WIDTH = W, HEIGHT = H };
+static uint32_t fb[W * H];
+#include "pocket.h"
 #include "positions.h"
 const char *app_title = "Wheel Check";
 enum { CX = 126, CY = 175 };
@@ -77,64 +80,76 @@ static void transport(int x, int y, int sign, unsigned c) {
     rect(x + 9 * sign - 1, y - 6, 2, 13, c);
 }
 static void dial(void) {
-    circle(CX, CY, 91, 0x293d53);
-    circle(CX, CY, 89, 0x1b2c40);
+    circle(CX, CY, 108, INK);
+    circle(CX, CY, 104, PAPER);
     for (int i = 0; i < 48; i++) {
-        int x = CX + pos[i][0], y = CY + pos[i][1];
+        int x = pos[i][0], y = pos[i][1];
         int dist = ((point - i) * direction + 48) % 48;
-        unsigned c =
-            direction && dist < 9 ? mix(TEAL, 0x43536c, dist * 28) : (i % 4 ? 0x465b73 : 0x9eaec8);
-        circle(x, y, i == point ? 6 : i % 4 ? 1 : 2, i == point ? GOLD : c);
+        unsigned c = direction && dist < 8 ? mix(RED, INK, dist * 28) : INK;
+        for (int r = i % 4 ? 95 : 90; r <= 101; r++)
+            rect(CX + x * r / 100 - 1, CY + y * r / 100 - 1, 3, 3, c);
     }
-    circle(CX, CY, 41, INK);
-    circle(CX, CY, 37, active(SELECT) ? PAPER : TEAL);
+    circle(CX, CY, 85, INK);
+    circle(CX, CY, 42, PRINT);
+    circle(CX, CY, 38, active(SELECT) ? GOLD : PAPER);
+    int x = CX + pos[point][0], y = CY + pos[point][1];
+    circle(x, y, 9, INK);
+    circle(x, y, 7, RED);
     char n[12];
-    snprintf(n, sizeof n, "%d", point);
-    middle(CX, CY + 10, LARGE, n, INK);
-    middle(CX, CY - 58, SMALL, "Back", MUTED);
-    transport(CX - 65, CY, -1, active(PREV) ? TEAL : PAPER);
-    transport(CX + 65, CY, 1, active(NEXT) ? TEAL : PAPER);
-    unsigned c = active(PLAY_KEY) ? TEAL : PAPER;
+    snprintf(n, sizeof n, "%02d", point);
+    counter(CX, CY + 11, LARGE, n, INK);
+    middle(CX, CY - 56, BODY, "Back", PAPER);
+    transport(CX - 64, CY, -1, active(PREV) ? GOLD : PAPER);
+    transport(CX + 64, CY, 1, active(NEXT) ? GOLD : PAPER);
+    unsigned c = active(PLAY_KEY) ? GOLD : PAPER;
     triangle(CX - 10, CY + 65, 10, 1, c);
     rect(CX + 3, CY + 59, 3, 13, c);
     rect(CX + 9, CY + 59, 3, 13, c);
 }
 uint32_t *app_pixels(void) {
-    background();
-    label(20, 43, LARGE, "Wheel Check", PAPER);
+    rect(0, 0, W, H, PAPER);
+    rect(0, 0, W, 48, INK);
+    rect(0, 48, 160, 4, RED);
+    rect(160, 48, 160, 4, GOLD);
+    rect(320, 48, 160, 4, TEAL);
+    label(17, 33, TITLE, app_title, PAPER);
     int tested = 0;
     for (int i = 0; i < 4; i++)
         if (seen[i])
             tested++;
     char progress[32];
     snprintf(progress, sizeof progress, "%d / 4 buttons", tested);
-    end_label(459, 39, BODY, progress, tested == 4 ? TEAL : MUTED);
+    end_label(460, 31, BODY, progress, tested == 4 ? TEAL : PAPER);
     dial();
-    box(250, 70, 210, 210, 16, PANEL);
+    rect(252, 70, 209, 66, INK);
+    rect(356, 80, 1, 46, 0x48615a);
     for (int i = 0; i < 2; i++) {
-        int x = 267 + i * 94;
-        label(x, 96, SMALL, i ? "Right" : "Left", MUTED);
+        int x = 304 + i * 104;
+        middle(x, 92, SMALL, i ? "Right" : "Left", MUTED);
         char n[8];
-        snprintf(n, sizeof n, "%d", i ? cw : ccw);
-        label(x, 125, TITLE, n, direction == (i ? 1 : -1) ? GOLD : PAPER);
+        snprintf(n, sizeof n, "%04d", i ? cw : ccw);
+        counter(x, 123, TITLE, n, direction == (i ? 1 : -1) ? GOLD : PAPER);
     }
-    rect(267, 139, 176, 1, 0x384259);
     for (int i = 0; i < 4; i++) {
-        int y = 167 + i * 31;
-        circle(272, y - 6, 5, active(i) ? GOLD : seen[i] ? TEAL : 0x49546c);
-        label(288, y, BODY, names[i], active(i) ? TEAL : PAPER);
+        int y = 164 + i * 36;
+        if (active(i))
+            rect(252, y - 22, 209, 34, GOLD);
+        circle(265, y - 6, 6, INK);
+        circle(265, y - 6, 4, active(i) ? RED : seen[i] ? PRINT : PAPER);
+        label(283, y, BODY, names[i], INK);
         char n[8];
-        snprintf(n, sizeof n, "%d", seen[i]);
-        end_label(442, y, BODY, n, seen[i] ? TEAL : MUTED);
+        snprintf(n, sizeof n, "%03d", seen[i]);
+        counter(430, y, BODY, n, seen[i] ? PRINT : 0x726f56);
+        rect(252, y + 11, 209, 1, 0xb9ad8c);
     }
-#ifdef __APPLE__
-    hint(21, "R", "Reset");
-    hint(350, "Esc", "Apps");
-    middle(235, 332, SMALL, "Scroll to turn", MUTED);
+    rect(0, 304, W, 56, INK);
+#if defined(__APPLE__) || defined(Y2_DESKTOP)
+    label(22, 338, BODY, "R   Reset", GOLD);
+    middle(240, 338, BODY, "Scroll to turn", PAPER);
 #else
-    hint(327, "Back", "Apps");
-    label(22, 332, SMALL, "Turn the wheel or press a button", MUTED);
+    label(22, 338, BODY, "Turn the wheel or press a button", PAPER);
 #endif
+    end_label(458, 338, BODY, BACK_NAME "   Exit", GOLD);
     return fb;
 }
 int app_test(void) {

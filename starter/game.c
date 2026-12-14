@@ -46,7 +46,7 @@ static void advance(void) {
         if (++caught == goal()) finish();
     } else {
         streak = 0;
-        shout(x(target), 235, "Miss", PINK);
+        shout(x(target), 235, "Miss", RED);
         if (!--lives) stop("Out of stars");
     }
     // Pick a different lane every time.
@@ -54,35 +54,55 @@ static void advance(void) {
     age = 0;
 }
 
-static void draw_game(void) {
-    field_sky(0x10183a, 0x48266f, 130);
-    circle(410, 78, 20, 0xffedc4);
-    circle(402, 71, 19, 0x191b43);
+static void skyline(int base) {
+    rect(0, 0, W, H, 0x103742);
+    field_sky(0x103742, 0x247377, 130);
+    disk(410, 106, 20, PAPER);
+    disk(402, 99, 19, 0x164449);
     for (int i = 0; i < 82; i++) {
         int h = 16 + (int)(hash32(i) % 40);
-        rect(i * 6, 339 - h, 6, h, 0x1b1c42);
-        if (i % 3) rect(i * 6 + 2, 346 - h, 2, 3, 0x67509a);
+        rect(i * 6, base - h, 6, h, INK);
+        if (i % 3) rect(i * 6 + 2, base + 7 - h, 2, 3, GOLD);
     }
+}
+
+#define TITLE_SCENE
+static void title_scene(void) {
+    skyline(264);
+    wordmark(240, 49, &game_title, PAPER);
+    for (int i = 0; i < 3; i++) {
+        int x = 132 + i * 108, y = i == 1 ? 175 : 145;
+        rect(x - 2, y - 51, 4, 45, 0xd69537);
+        jewel(x, y, 23, GOLD);
+        star(x, y, 13, PAPER);
+    }
+    rect(181, 218, 118, 12, TEAL);
+    rect(195, 230, 90, 11, PRINT);
+    rect(223, 218, 34, 12, PAPER);
+}
+
+static void draw_game(void) {
+    skyline(339);
     for (int i = 0; i < LANES; i++) {
         int cx = x(i);
         for (int j = 63; j < 242; j += 12)
-            rect(cx - 1, j, 2, 3, i == target ? 0xb798a4 : 0x47436b);
-        box(cx - 31, 267, 62, 4, 2, i == ship ? TEAL : 0x645188);
+            rect(cx - 1, j, 2, 3, i == target ? GOLD : 0x50898a);
+        box(cx - 31, 267, 62, 4, 2, i == ship ? TEAL : 0x578582);
     }
     int sx = x(ship), tx = x(target), ty = 66 + age * 181 / fall_time();
-    if (magnet) box(sx - 110, 233, 220, 7, 3, VIOLET);
-    box(sx - 26, 247, 52, 14, 7, 0x268eaa);
-    box(sx - 32, 242, 64, 10, 5, TEAL);
-    circle(sx, 250, 6, PAPER);
+    if (magnet) box(sx - 110, 233, 220, 7, 3, GOLD);
+    rect(sx - 26, 247, 52, 14, PRINT);
+    rect(sx - 32, 242, 64, 10, TEAL);
+    rect(sx - 8, 242, 16, 10, PAPER);
     for (int i = 3; i > 0; i--)
-        circle(tx, ty - 8 * i, 6 - i, mix(GOLD, 0x302459, 68 * i));
+        circle(tx, ty - 8 * i, 6 - i, mix(GOLD, INK, 68 * i));
     jewel(tx, ty, 15, GOLD);
     star(tx, ty, 8, PAPER);
 
     if (mode == PLAYING) {
-        box(146, 295, 188, 28, 12, HUD);
+        rect(146, 295, 188, 28, INK);
         label(160, 314, SMALL, "Magnet", cooldown ? MUTED : TEAL);
-        rect(225, 306, 92, 6, 0x394467);
+        rect(225, 306, 92, 6, 0x38524d);
         rect(225, 306, 92 * (RECHARGE - cooldown) / RECHARGE, 6, TEAL);
     }
     char progress[32];

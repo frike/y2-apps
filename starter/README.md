@@ -6,11 +6,13 @@ Start with **Star Catch**, a three-level game about steering a ship to catch fal
 
 ![Star Catch running in the desktop preview](preview.png)
 
-**Before trying USB** · The player needs the experimental Y2 Apps launcher with signed USB support. This project targets a modified Y2Reborn Beta 9.3.69. Stock Reborn and the first two-app experiment cannot load these games. The ZIP contains no firmware or keys.
+**Want to play on your Y2?** Standard Reborn 1.0 Beta 9.3.69 needs a one-time custom update. [Set up Games on your player](https://github.com/frike/y2-apps/blob/main/docs/play-on-y2.md) before copying Star Catch. The starter ZIP contains source and tools for making a game. You can do steps 1–3 here entirely on your computer.
 
 ## 1. Play on your computer
 
-Use macOS or Linux with Python 3.10 or later, `venv` and a C compiler named `cc`. On macOS the Xcode Command Line Tools supply the compiler. On Linux use GCC or Clang. Extract the ZIP and open a terminal in `y2-game-starter`, next to `game.py`. Review downloaded code before running it. The preview runs native code with your account's permissions.
+Use macOS, Linux or [Ubuntu in WSL 2 on Windows](https://learn.microsoft.com/en-us/windows/wsl/install). You need Python 3.10 or later, `venv` and a C compiler named `cc`. On macOS the Xcode Command Line Tools supply the compiler. On Ubuntu run `sudo apt update` and `sudo apt install -y build-essential python3-venv openssl unzip`. Windows users should work inside the Ubuntu home folder. The preview window needs [WSL GUI support](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps).
+
+Extract the ZIP and open a terminal in `y2-game-starter`, next to `game.py`. Review downloaded code before running it. The preview runs native code with your account's permissions.
 
 ```sh
 python3 -m venv .venv
@@ -40,6 +42,7 @@ Open [game.c](game.c). Change `198 - 30 * level` in `fall_time()` to `258 - 30 *
 | `steer(delta, wheel)` | Move on a button press or signed wheel delta. Clockwise is positive. |
 | `special()` | Handle a Center press while playing. |
 | `advance()` | Update one simulation tick, 120 ticks per second. Use `earn(n)`, `finish()` and `stop("Reason")` for outcomes. |
+| `title_scene()` | Draw the opening illustration in rows 0–262. The title follows the name in your desktop file. |
 | `draw_game()` | Paint the current state. Drawing can happen less often than simulation. |
 | `rules_test()` | Check a rule of your own game. Return true for success. |
 
@@ -60,7 +63,7 @@ Categories=Game;ArcadeGame;
 
 - Use the same ID in `Icon` and the filename. Use 1–32 lowercase ASCII letters, digits or hyphens. The bundled IDs `orbit-break` and `wheel-check` and their display names are reserved.
 - Use a unique `Name` of up to 19 characters and a `Comment` of up to 21. Use ASCII letters, digits, spaces or hyphens, LF line endings and no spaces around `=`.
-- Replace `icon.png` with a 256 × 256 PNG. Keep the exported icon under 128 KiB. Replace `banner.png` with a 440 × 106 PNG. Put the subject on the right so earlier launchers can show text on the left. The tool converts both assets.
+- Replace `icon.png` with a 256 × 256 PNG. Keep the exported icon under 128 KiB. Replace `banner.png` with a 440 × 106 PNG. Keep the illustration on the right and leave space on the left for a title. The tool converts both assets.
 
 ## 3. Build the player version
 
@@ -77,17 +80,22 @@ For the unchanged sample the result is `build/unsigned/star-catch.AppDir/`. This
 
 ## 4. Owner only · Sign and copy
 
-The current launcher trusts one Ed25519 public key compiled into it. If you have the matching private key, use a trusted copy of the tools and review the game before signing. An arbitrary new key will not match a previously installed launcher. A signature authorizes native code. These games have no full sandbox.
+Use the same key that you used to prepare the Y2 Apps update. The launcher checks its signature before starting a game. Review the code first. Signed games run as native programs without a full sandbox.
 
-Use OpenSSL 3. Set `OPENSSL` to its executable path if needed. Replace the path below with the existing key you own. Keep it outside the game directory, readable only by your account. The sign command rebuilds from source and verifies the signature.
+Use OpenSSL 3. Run this from the extracted starter folder with your Python environment active. The command selects the default key for macOS, Linux or Ubuntu in WSL 2. If you set `Y2_SIGNING_KEY` to the absolute path of your own key, it takes precedence. The command rebuilds the game and verifies the signature.
 
 ```sh
-python game.py sign --key "/path/to/your/owner.pem"
+key="$HOME/.config/y2-apps/owner.pem"
+if [ "$(uname -s)" = Darwin ]; then
+    key="$HOME/Library/Application Support/Y2 Apps Lab/Signing/owner.pem"
+    export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+fi
+python game.py sign --key "${Y2_SIGNING_KEY:-$key}"
 ```
 
-1. Close Games. Open the running player's internal storage in an MTP client, or use its microSD card.
+1. Close Games. With the Y2 switched on, connect it by USB and open Internal Storage in a file transfer app that supports MTP, or use its microSD card.
 2. Copy the complete folder from `build/signed/` into `Apps` at the top level. For the sample, check that `Apps/star-catch.AppDir/AppRun` exists. Move an old version out of Apps before replacing it. Keep the original until the new one works.
-3. Finish the transfer, disconnect cleanly and reopen **Home → Games**. Earlier USB builds use **Diagnostics → Y2 Apps · Lab**. Choose the game and press Center twice. Back returns to the selected icon.
+3. Finish the transfer, disconnect cleanly and reopen **Home → Games**. Choose the game and press Center twice. Back returns to the selected icon.
 
 Only the signed folder goes on the player. Keep your source, virtual environment and signing key on the computer. No system update is needed to add a game to a compatible installation.
 
@@ -95,7 +103,7 @@ Only the signed folder goes on the player. Keep your source, virtual environment
 
 | Symptom | First check |
 | --- | --- |
-| No Games on Home | Check Settings → Library → Home Menu. Confirm that this Y2 has the USB-capable host. A stock firmware update can remove it. |
+| No Games on Home | Check Settings → Library → Home Menu. If Games is missing there too, check that Y2 Apps is installed. A standard Reborn update can remove it. |
 | The game is missing | Reopen Games. Check the folder depth, six filenames, matching owner key, unique name and ID. The launcher considers up to 12 complete USB packages across both volumes. |
 | The game disappeared after editing | Rebuild and sign again. Editing any of the four signed files invalidates the package. |
 | Build reports a missing Python module | Activate `.venv` in the starter directory and use `python -m pip` from that environment. |

@@ -9,7 +9,8 @@ import sys
 from PIL import Image
 from catalog import load, require
 
-DEFAULT = Path.home() / 'Library/Application Support/Y2 Apps Lab/Signing/owner.pem'
+DEFAULT = Path.home() / ('Library/Application Support/Y2 Apps Lab/Signing/owner.pem'
+                         if sys.platform == 'darwin' else '.config/y2-apps/owner.pem')
 OPENSSL = os.environ.get('OPENSSL', 'openssl')
 
 
