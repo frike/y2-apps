@@ -136,7 +136,7 @@ uint32_t *app_pixels(void) {
     }
     rect(0, 338, W, 22, HUD);
     rect(0, 338, W, 1, 0x3e4264);
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(Y2_DESKTOP)
     const char *wheel = "Arrows", *center = "Enter", *back = "Esc", *pause = "Space";
 #else
     const char *wheel = "Wheel", *center = "Center", *back = "Back", *pause = "Play";
@@ -152,7 +152,11 @@ uint32_t *app_pixels(void) {
     if (mode == PLAYING)
         footer(345, pause, "Pause");
     else
+#ifdef Y2_DESKTOP
+        footer(385, back, "Quit");
+#else
         footer(385, back, "Apps");
+#endif
     return fb;
 }
 int app_test(void) {

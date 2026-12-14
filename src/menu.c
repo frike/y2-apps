@@ -22,14 +22,11 @@ typedef struct {
     const char *name;
     unsigned char hash[32];
 } Asset;
-typedef struct {
-    unsigned char palette[768], image[440 * 106];
-} Banner;
+enum { ICON = 84, COLUMNS = 3, PAGE = 6 };
 typedef struct {
     const char *folder, *title, *category;
     Asset files[4];
-    unsigned char pixels[66 * 66 * 4];
-    const Banner *art;
+    unsigned char pixels[ICON * ICON * 4];
 } App;
 #include "catalog.h"
 enum { BUILT_IN = sizeof builtin / sizeof *builtin };
@@ -51,9 +48,6 @@ static void catalog(void) {
         apps[COUNT++] = builtin + i;
     }
 }
-static int rows(void) { return COUNT <= 2 ? 2 : 3; }
-static int row_height(void) { return rows() == 2 ? 106 : 70; }
-static int pitch(void) { return rows() == 2 ? 118 : 79; }
 const char *app_title = "Y2 Apps";
 static char home[PATH_MAX];
 static int selected, ready[BUILT_IN + USB_LIMIT], status;
@@ -292,121 +286,112 @@ static void activate(void) {
     else
         status = 1;
 }
+// Keep pointer targets, outlines and labels on the same grid.
+static int center_x(int slot) {
+    if (COUNT <= 2)
+        return COUNT == 1 ? W / 2 : 161 + 158 * slot;
+    return 84 + 156 * (slot % COLUMNS);
+}
+static int center_y(int slot) { return COUNT <= COLUMNS ? 165 : 95 + 140 * (slot / COLUMNS); }
+static int tile_at(int x, int y) {
+    int first = selected / PAGE * PAGE;
+    for (int slot = 0; slot < PAGE && first + slot < COUNT; slot++) {
+        int dy = y - center_y(slot);
+        if (abs(x - center_x(slot)) < 75 && dy >= -50 && dy < 76)
+            return first + slot;
+    }
+    return -1;
+}
 void app_event(Event e) {
-    if (e.key == BACK && e.x) {
+    if ((e.key == BACK && e.x) || (e.key == TAP && e.y < 39 && e.x < 106)) {
         close_requested = 1;
         return;
     }
     if ((e.key == SELECT || e.key == PLAY_KEY) && e.x)
         activate();
-    if (!status && e.key == TAP && e.y >= 310 && e.x >= 355) {
-        close_requested = 1;
-        return;
-    }
-    if (!status && e.key == TAP && e.y >= 310 && e.x >= 175 && e.x < 315) {
-        activate();
-        return;
-    }
-    if (e.key == TAP && e.x >= 20 && e.x < 460 && e.y >= 68 && e.y < 296 &&
-        (e.y - 68) % pitch() < row_height()) {
-        int i = (selected / rows()) * rows() + (e.y - 68) / pitch();
-        if (i < COUNT) {
+    if (e.key == TAP) {
+        int i = tile_at(e.x, e.y);
+        if (i >= 0) {
             selected = i;
             activate();
         }
     }
-    if (e.key == TURN || ((e.key == PREV || e.key == NEXT) && e.x)) {
-        int d = e.key == TURN ? (e.x > 0 ? 1 : -1) : e.key == PREV ? -1 : 1;
-        if (selected + d >= 0 && selected + d < COUNT)
-            selected += d;
+    // A wheel turn moves one slot. Desktop Up and Down use the vertical axis.
+    int step = 0;
+    if (e.key == TURN && e.y)
+        step = e.y > 0 ? COLUMNS : -COLUMNS;
+    else if (e.key == TURN && e.x)
+        step = e.x > 0 ? 1 : -1;
+    else if ((e.key == PREV || e.key == NEXT) && e.x)
+        step = e.key == PREV ? -1 : 1;
+    if (step) {
+        if (selected + step >= 0 && selected + step < COUNT)
+            selected += step;
+        else if (step == COLUMNS && selected / COLUMNS < (COUNT - 1) / COLUMNS)
+            selected = COUNT - 1;
         status = 0;
     }
 }
 void app_step(void) {}
 bool app_animating(void) { return false; }
-static void row(int i, int y) {
+enum {
+    BG = 0x06070a,
+    FG = 0xf4f5f8,
+    SECONDARY = 0xb9bec9,
+    DIM = 0x9299a8,
+    FOCUS = 0x76a6ff,
+    RADIUS = 19
+};
+static void tile(int i) {
     const App *a = apps[i];
-    int h = row_height(), mid = h / 2;
-    bool on = selected == i;
-    if (on)
-        box(17, y - 3, 446, h + 6, 19, PAPER);
-    unsigned bg = on ? 0x2a4268 : PANEL;
-    if (a->art) {
-        const Banner *art = a->art;
-        unsigned palette[256];
-        for (int p = 0; p < 256; p++) {
-            const unsigned char *v = art->palette + p * 3;
-            unsigned color = (v[0] << 16) | (v[1] << 8) | v[2];
-            palette[p] = on ? color : mix(color, INK, 72);
-        }
-        for (int j = 0; j < h; j++) {
-            for (int k = 0; k < 440; k++) {
-                int dx = k < 16 ? 16 - k : k > 423 ? k - 423 : 0;
-                int dy = j < 16 ? 16 - j : j > h - 17 ? j - (h - 17) : 0;
-                unsigned c = palette[art->image[(j + (106 - h) / 2) * 440 + k]];
-                if (dx && dy)
-                    blend(k + 20, j + y, c, coverage(dx, dy, 16));
-                else
-                    fb[(j + y) * W + k + 20] = rgb(c);
-            }
-        }
-    } else {
-        box(20, y, 440, h, 16, bg);
-        for (int k = 0; k < 66 * 66; k++) {
-            const unsigned char *p = a->pixels + 4 * k;
-            blend(327 + k % 66, y + mid - 33 + k / 66, (p[0] << 16) | (p[1] << 8) | p[2], p[3]);
+    int cx = center_x(i % PAGE), cy = center_y(i % PAGE);
+    int left = cx - ICON / 2, top = cy - ICON / 2;
+    bool on = i == selected;
+    if (on) {
+        box(left - 7, top - 7, ICON + 14, ICON + 14, RADIUS + 7, FOCUS);
+        box(left - 4, top - 4, ICON + 8, ICON + 8, RADIUS + 4, BG);
+    }
+    for (int y = 0; y < ICON; y++) {
+        int dy = RADIUS - (y < ICON / 2 ? y : ICON - 1 - y);
+        for (int x = 0; x < ICON; x++) {
+            int dx = RADIUS - (x < ICON / 2 ? x : ICON - 1 - x);
+            const unsigned char *p = a->pixels + 4 * (y * ICON + x);
+            unsigned color = (p[0] << 16) | (p[1] << 8) | p[2];
+            int alpha = p[3];
+            if (dx > 0 && dy > 0)
+                alpha = alpha * coverage(dx, dy, RADIUS) / 255;
+            if (!ready[i])
+                alpha /= 3;
+            else if (!on)
+                alpha = alpha * 4 / 5;
+            blend(left + x, top + y, color, alpha);
         }
     }
-    Face f = measure(TITLE, a->title) > 246 ? BODY : TITLE;
-    if (measure(f, a->title) > 252)
-        f = SMALL;
-    label(42, y + mid - 4, f, a->title, PAPER);
-    label(43, y + mid + 21, BODY, ready[i] ? a->category : "Unavailable",
-          !ready[i] ? 0xffb3a5
-          : on      ? 0xe2e1ff
-                    : MUTED);
-    if (on && ready[i]) {
-        circle(429, y + mid, 15, PAPER);
-        triangle(425, y + mid, 11, 1, INK);
-    }
+    Face face = measure(BODY, a->title) <= 144 ? BODY : SMALL;
+    char title[24];
+    snprintf(title, sizeof title, "%s", a->title);
+    for (size_t n = strlen(title); n && measure(face, title) > 144; n--)
+        strcpy(title + n - 1, "...");
+    middle(cx, cy + 71, face, title, on ? FG : SECONDARY);
 }
 uint32_t *app_pixels(void) {
-    background();
-    box(21, 22, 10, 10, 3, TEAL);
-    box(34, 22, 10, 10, 3, 0xffb07a);
-    box(21, 35, 10, 10, 3, 0x998fff);
-    box(34, 35, 10, 10, 3, PAPER);
-    label(56, 44, LARGE, "Apps", PAPER);
+    rect(0, 0, W, H, BG);
+    for (int i = 0; i < 7; i++) {
+        rect(16 + i, 19 - i, 3, 2, FG);
+        rect(16 + i, 19 + i, 3, 2, FG);
+    }
+    label(35, 26, BODY, "Games", FG);
     char n[32];
     snprintf(n, sizeof n, "%d / %d", selected + 1, COUNT);
-    end_label(458, 41, BODY, n, MUTED);
-    if (COUNT > rows()) {
-        int pages = (COUNT + rows() - 1) / rows();
-        for (int p = 0; p < pages; p++)
-            circle(240 + 14 * p - 7 * (pages - 1), 34, 4, p == selected / rows() ? TEAL : 0x394767);
-    }
-    for (int j = 0; j < rows(); j++) {
-        int i = rows() * (selected / rows()) + j;
-        if (i < COUNT)
-            row(i, 68 + j * pitch());
-    }
-    if (status)
-        middle(W / 2, 333, BODY,
-               status == 1   ? "Files changed. App blocked."
-               : status == 2 ? "App stopped."
-                             : "Session timed out.",
-               GOLD);
-    else {
-#ifdef __APPLE__
-        hint(20, "Arrows", "Choose");
-        hint(193, "Enter", "Open");
-        hint(365, "Esc", "Exit");
-#else
-        hint(20, "Wheel", "Choose");
-        hint(180, "Center", "Open");
-        hint(345, "Back", "Exit");
-#endif
-    }
+    end_label(461, 25, SMALL, n, DIM);
+    int first = selected / PAGE * PAGE;
+    for (int i = first; i < first + PAGE && i < COUNT; i++)
+        tile(i);
+    const char *note = status == 1 || !ready[selected] ? "Files changed. App blocked."
+                       : status == 2                   ? "App stopped."
+                       : status                        ? "Session timed out."
+                                                       : apps[selected]->category;
+    middle(W / 2, 344, SMALL, note, status || !ready[selected] ? GOLD : DIM);
     return fb;
 }
 int app_test(void) {

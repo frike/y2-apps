@@ -3,9 +3,9 @@
 #include "media.h"
 #include "owner.h"
 extern int app_verify(const unsigned char *, const unsigned char *, size_t, const unsigned char *);
+extern int app_icon(unsigned char *, size_t, unsigned char *, size_t);
 typedef struct {
     App entry;
-    Banner banner;
     char slug[SLUG + 1], name[20], hint[22];
     unsigned char *image, digest[32];
     size_t len;
@@ -70,17 +70,25 @@ static bool metadata(Imported *m, char *text) {
 static unsigned le32(const unsigned char *p) {
     return p[0] | (unsigned)p[1] << 8 | (unsigned)p[2] << 16 | (unsigned)p[3] << 24;
 }
-static bool artwork(Banner *b, const unsigned char *bmp, size_t len) {
+static bool artwork(App *a, unsigned char *png, size_t bytes, const unsigned char *bmp,
+                    size_t len) {
     // Exactly the uncompressed 8-bit BMP layout emitted by tools/sign.py.
-    if (len != 1078 + sizeof b->image || memcmp(bmp, "BM", 2) || le32(bmp + 2) != len ||
+    if (len != 1078 + 440 * 106 || memcmp(bmp, "BM", 2) || le32(bmp + 2) != len ||
         le32(bmp + 10) != 1078 || le32(bmp + 14) != 40 || le32(bmp + 18) != 440 ||
         le32(bmp + 22) != 106 || le32(bmp + 26) != 0x00080001 || le32(bmp + 30) != 0)
         return false;
-    for (int i = 0; i < 256; i++)
-        for (int j = 0; j < 3; j++)
-            b->palette[i * 3 + j] = bmp[54 + i * 4 + 2 - j];
-    for (int i = 0; i < 106; i++)
-        memcpy(b->image + i * 440, bmp + 1078 + (105 - i) * 440, 440);
+    if (app_icon(png, bytes, a->pixels, sizeof a->pixels))
+        return true;
+    // Older signed packages can contain palette or interlaced PNGs. Fall back
+    // to the illustrated end of their verified banner, without a new format.
+    for (int y = 0; y < ICON; y++)
+        for (int x = 0; x < ICON; x++) {
+            int k = bmp[1078 + (105 - y * 106 / ICON) * 440 + 290 + x * 106 / ICON];
+            unsigned char *target = a->pixels + 4 * (y * ICON + x);
+            for (int c = 0; c < 3; c++)
+                target[c] = bmp[54 + k * 4 + 2 - c];
+            target[3] = 255;
+        }
     return true;
 }
 static bool accept(Imported *m, char **args) {
@@ -116,7 +124,8 @@ static bool accept(Imported *m, char **args) {
     }
     if ((size_t)used != len[4] || memcmp(manifest, p[4], len[4]) || len[0] < 52 ||
         memcmp(p[0], "\177ELF\1\1", 6) || le32(p[0] + 16) != 0x00280002 ||
-        memchr(p[1], 0, len[1]) || !metadata(m, (char *)p[1]) || !artwork(&m->banner, p[3], len[3]))
+        memchr(p[1], 0, len[1]) || !metadata(m, (char *)p[1]) ||
+        !artwork(&m->entry, p[2], len[2], p[3], len[3]))
         goto done;
     for (int i = 0; i < imported; i++)
         if (!strcmp(library[i].name, m->name))
@@ -160,7 +169,6 @@ int usb_load(int argc, char **argv) {
         Imported *m = library + i;
         m->entry.title = m->name;
         m->entry.category = m->hint;
-        m->entry.art = &m->banner;
     }
     return 0;
 }

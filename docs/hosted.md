@@ -1,12 +1,14 @@
 # Hosted ARM demo
 
-**Second local build** · [Signed USB games and controls](signed-games.md). The notes below document the original two-app build. The second version adds an opener and a signed media catalog.
+**Current build** · [Home → Games and signed USB games](signed-games.md) · [Write an independent game](../starter/README.md)
+
+The notes below document the original two-app build. The second version added an opener and a signed media catalog. The third added the Home entry and icon grid.
 
 This is a local integration experiment for Y2Reborn Beta 9.3.69. Launch is deliberately tucked into **Settings → System → About → Version**. Selecting Version seven times opens the service menu. Enter **Diagnostics → Y2 Apps · Lab**. The public player has no such entry.
 
 | Control | Result |
 | --- | --- |
-| Wheel, Previous or Next | Choose a launcher row or move the paddle |
+| Wheel, Previous or Next | Choose an app or move the paddle |
 | Center or Play | Open the highlighted app, serve or pause |
 | Back | Return to the launcher, then to Diagnostics |
 | Hold Back | Request that Reborn end the entire session |
@@ -29,12 +31,12 @@ The output goes to `build/hosted`. The two programs are standard AppDirs. A revi
 
 Reborn starts a fixed executable in its read-only system tree as UID and GID 65534. It uses a Unix socket pair. The app reads 16-byte ARM Linux input events on standard input and writes complete 480 × 360 RGBA frames on standard output. Idle screens wait for an event. During play the game advances its simulation at 120 Hz and sends up to about 30 frames per second. A continuous stream would move about 20.7 MB per second before graphics upload. Device costs remain unmeasured.
 
-Reborn sends normalized controls and keeps the original playback loop, power handling and display ownership. It presents each complete frame through the existing video texture. The launcher waits for its child and restores the selected row on normal exit. A crash ends the stream, so a partial frame cannot corrupt the next session. The host gives the launcher five seconds for its first frame and limits a session to 15 minutes. It closes the session when the screen goes dark, an alert needs attention, or the user leaves Diagnostics.
+Reborn sends normalized controls and keeps the original playback loop, power handling and display ownership. It presents each complete frame through the existing video texture. The launcher waits for its child and restores the selection on normal exit. A crash ends the stream, so a partial frame cannot corrupt the next session. The host gives the launcher five seconds for its first frame and limits a session to 15 minutes. It closes the session when the screen goes dark, an alert needs attention, or the user leaves Diagnostics.
 
 Only trusted, bundled code belongs in this prototype. A low privilege user and digest checks are useful limits. They do not isolate arbitrary programs from the Linux filesystem or network. The first version had no folder scanning, downloading or third-party installation.
 
 ## Evidence and limits
 
-[tests/hosted.py](../tests/hosted.py) checks live frames, controls, a crash, truncated events and edited metadata in an isolated Linux test container. The matching Reborn patch includes tests of the host and the Diagnostics row. Reborn and the apps run as separate processes. The temporary launch request never goes into saved settings.
+[tests/hosted.py](../tests/hosted.py) checks live frames, controls, a crash, truncated events and edited metadata in an isolated Linux test container. The current Reborn patch includes tests of the host, the Home entry and the Diagnostics fallback. Reborn and the apps run as separate processes. The temporary launch request never goes into saved settings.
 
-The lab contains only a local system image. No device was read or written during this build. A future signed platform update replaces the system. Plan for this entry to disappear after a successful update unless support lands upstream. Device boot, the physical display, input latency, audio coexistence, wireless settings and update recovery still require hardware qualification.
+The early lab tests ran locally. The [hardware report](usb-device.md) covers the later installations. A future signed platform update can replace the launcher. Input latency, audio coexistence and update recovery still need hardware testing.

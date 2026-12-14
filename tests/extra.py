@@ -1,4 +1,4 @@
-"""Use an independent copy of the wheel utility to exercise a third menu entry."""
+"""Use a copy of the wheel utility to exercise the first slot on a second page."""
 from pathlib import Path
 import tempfile
 import subprocess
@@ -20,3 +20,10 @@ with tempfile.TemporaryDirectory() as tmp:
     out = subprocess.check_output([binary, '--self-test'], text=True, timeout=35)
     assert 'Test Utility verified' in out and out.count(' verified') == 7, out
     print(out)
+    python = os.environ.get('PIL_PYTHON', 'python3')
+    root = binary.parents[1] / 'Resources/Apps'
+    subprocess.run([python, 'tools/type.py', f'{tmp}/glyphs.h'], check=True)
+    subprocess.run([python, 'tools/catalog.py', root, f'{tmp}/catalog.h', 'mac'], check=True)
+    subprocess.run(['clang', '-O2', '-DLAUNCHER', '-Wno-deprecated-declarations', '-Isrc',
+                    '-I' + tmp, 'src/common.c', 'tests/grid.c', '-o', f'{tmp}/grid'], check=True)
+    subprocess.run([f'{tmp}/grid'], check=True)

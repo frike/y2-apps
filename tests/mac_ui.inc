@@ -15,7 +15,7 @@ __block int tick=0,phase=0;
 #ifdef LAUNCHER
     if(screen.ticker){fprintf(stderr,"Idle redraw\n");exit(3);}
     if(phase==0){key(36);if(!screen.runningChild)exit(4);}
-    else if(phase<=5){key(125);key(36);if(!screen.runningChild)exit(5);}
+    else if(phase<=5){key(124);key(36);if(!screen.runningChild)exit(5);}
     else {
         puts("Launcher restored after all six windows. No idle animation timer.");
         [timer invalidate];key(53);

@@ -6,6 +6,8 @@ The product change is in [reborn-apps.patch](reborn-apps.patch). The [separate b
 
 The [app sources](../README.md) include the hosted, Mac and standalone adapters. Only the hosted variant is placed into the system image. See [the adapter notes](../docs/hosted.md) and [the integration test](../tests/hosted.py).
 
+The Home build (`db91c21-games-home`) adds a **Games** row before Settings and keeps the Diagnostics entry. Both paths use the same fixed opener. The session ends if Reborn changes screens. The existing `home_order` and `home_hidden` lists store any user changes. No settings migration is required. The [settings test](tooling/roundtrip.py) checks a customized menu across switches between this build and stock Reborn.
+
 ## Local environment
 
 The test machine was an Apple Silicon Mac with Docker Desktop, ARMv7 binary emulation, Git, Python 3, Pillow, Zig 0.14.1, and Rust 1.99.0 in a Linux ARM64 builder. This procedure reuses the official kernel, platform binaries, codecs and dynamic libraries. It compiles Reborn and the app package. The [full platform build](https://github.com/SchulzCode/Y2Linux/blob/main/docs/BUILDING.md) has different prerequisites.

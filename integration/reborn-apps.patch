@@ -1,3 +1,19 @@
+diff --git a/app/reborn/src/bin/reborn-preview.rs b/app/reborn/src/bin/reborn-preview.rs
+--- a/app/reborn/src/bin/reborn-preview.rs
++++ b/app/reborn/src/bin/reborn-preview.rs
+@@ -648,6 +648,12 @@
+         ui.model_action(m, Action::ContextMenu);
+     });
+     // Home, library
++    case!("04a-home-games", at(Screen::Home, ""), |ui, m| {
++        home_focus(ui, m, "y2_apps");
++    });
++    case!("53c-home-menu-games", at(Screen::HomeMenu, ""), |ui, m| {
++        home_focus(ui, m, "home_show:y2_apps");
++    });
+     case!("04-home-playing", at(Screen::Home, ""), move |ui, _| ui
+         .accent =
+         orange);
 diff --git a/app/reborn/src/main_loop.rs b/app/reborn/src/main_loop.rs
 --- a/app/reborn/src/main_loop.rs
 +++ b/app/reborn/src/main_loop.rs
@@ -75,7 +91,7 @@ diff --git a/app/reborn/src/main_loop/apps.rs b/app/reborn/src/main_loop/apps.rs
 new file mode 100644
 --- /dev/null
 +++ b/app/reborn/src/main_loop/apps.rs
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,225 @@
 +//! A foreground AppDir session. Reborn alone polls the wheel and presents the screen.
 +use super::{AppModel, MainLoop, Runtime, Screen, Ui};
 +use reborn_core::{NormalizedInput as Input, PhysicalControl as Button};
@@ -103,7 +119,7 @@ new file mode 100644
 +}
 +
 +fn available(m: &AppModel, ui: &Ui) -> bool {
-+    m.screen == Screen::Diagnostics
++    matches!(m.screen, Screen::Home | Screen::Diagnostics)
 +        && !m.screen_off
 +        && m.platform.busy.is_none()
 +        && m.navigation.modal.is_none()
@@ -121,10 +137,10 @@ new file mode 100644
 +    if !foreground(rt) {
 +        return None;
 +    }
-+    match Session::start(Command::new(LAUNCHER)) {
++    match Session::start(Command::new(LAUNCHER), rt.model.screen) {
 +        Ok(session) => Some(session),
 +        Err(_) => {
-+            rt.ui.flash("Y2 Apps could not start");
++            rt.ui.flash("Games could not start");
 +            rt.dirty.mark_render();
 +            None
 +        }
@@ -132,6 +148,7 @@ new file mode 100644
 +}
 +
 +pub(super) struct Session {
++    origin: Screen,
 +    child: Child,
 +    stream: UnixStream,
 +    frame: Vec<u8>,
@@ -142,7 +159,7 @@ new file mode 100644
 +}
 +
 +impl Session {
-+    fn start(mut command: Command) -> io::Result<Self> {
++    fn start(mut command: Command, origin: Screen) -> io::Result<Self> {
 +        let (stream, client) = UnixStream::pair()?;
 +        stream.set_nonblocking(true)?;
 +        let child = command
@@ -154,6 +171,7 @@ new file mode 100644
 +            .stderr(Stdio::null())
 +            .spawn()?;
 +        Ok(Self {
++            origin,
 +            child,
 +            stream,
 +            frame: vec![0; BYTES],
@@ -241,7 +259,8 @@ new file mode 100644
 +    }
 +
 +    fn tick(&mut self, rt: &mut Runtime) -> bool {
-+        if !foreground(rt) || self.expired(self.started.elapsed()) {
++        if rt.model.screen != self.origin || !foreground(rt) || self.expired(self.started.elapsed())
++        {
 +            return false;
 +        }
 +        if !matches!(self.child.try_wait(), Ok(None)) {
@@ -302,7 +321,7 @@ diff --git a/app/reborn/src/main_loop/apps_tests.rs b/app/reborn/src/main_loop/a
 new file mode 100644
 --- /dev/null
 +++ b/app/reborn/src/main_loop/apps_tests.rs
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,127 @@
 +//! Exercise the real session transport without taking over display or input devices.
 +use super::*;
 +use reborn_core::Action;
@@ -310,28 +329,53 @@ new file mode 100644
 +
 +#[test]
 +fn explicit_selection_only() {
++    for screen in [Screen::Home, Screen::Diagnostics] {
++        let mut m = AppModel {
++            screen,
++            ..AppModel::default()
++        };
++        let mut ui = Ui::default();
++        let rows = ui.rows(&m, &m.library.tracks);
++        let focus = rows.iter().position(|row| row.key == "y2_apps").unwrap();
++        m.navigation.focus = focus;
++        let before = serde_json::to_string(&m.settings).unwrap();
++        assert!(!ui.apps_requested);
++        assert!(available(&m, &ui));
++        ui.model_action(&mut m, Action::Select);
++        assert!(std::mem::take(&mut ui.apps_requested));
++        assert_eq!((m.screen, m.navigation.focus), (screen, focus));
++        assert_eq!(before, serde_json::to_string(&m.settings).unwrap());
++        m.platform.busy = Some(reborn_core::PlatformTask::UpdateCheck);
++        assert!(!available(&m, &ui));
++        ui.model_action(&mut m, Action::Select);
++        assert!(!ui.apps_requested);
++        m.platform.busy = None;
++        ui.update_run = true;
++        assert!(!available(&m, &ui));
++        ui.update_run = false;
++        m.screen_off = true;
++        assert!(!available(&m, &ui));
++    }
++}
++
++#[test]
++fn games_requires_the_correct_screen() {
 +    let mut m = AppModel {
-+        screen: Screen::Diagnostics,
++        screen: Screen::HomeMenu,
 +        ..AppModel::default()
 +    };
 +    let mut ui = Ui::default();
++    assert!(!available(&m, &ui));
 +    let rows = ui.rows(&m, &m.library.tracks);
-+    m.navigation.focus = rows.iter().position(|row| row.key == "y2_apps").unwrap();
-+    let before = serde_json::to_string(&m.settings).unwrap();
++    m.navigation.focus = rows
++        .iter()
++        .position(|row| row.key == "home_show:y2_apps")
++        .unwrap();
++    assert_eq!(
++        ui.model_action(&mut m, Action::Select),
++        reborn_core::Effect::SetHomeShown("y2_apps".into(), false)
++    );
 +    assert!(!ui.apps_requested);
-+    assert!(available(&m, &ui));
-+    ui.model_action(&mut m, Action::Select);
-+    assert!(std::mem::take(&mut ui.apps_requested));
-+    assert_eq!(m.screen, Screen::Diagnostics);
-+    assert_eq!(before, serde_json::to_string(&m.settings).unwrap());
-+    ui.update_run = true;
-+    assert!(!available(&m, &ui));
-+    ui.update_run = false;
-+    m.screen_off = true;
-+    assert!(!available(&m, &ui));
-+    m.screen_off = false;
-+    m.screen = Screen::Home;
-+    assert!(!available(&m, &ui));
 +}
 +
 +#[test]
@@ -352,7 +396,7 @@ new file mode 100644
 +}
 +
 +fn client() -> Session {
-+    Session::start(Command::new(LAUNCHER)).unwrap()
++    Session::start(Command::new(LAUNCHER), Screen::Home).unwrap()
 +}
 +
 +#[test]
@@ -421,15 +465,46 @@ diff --git a/app/reborn/src/main_loop/render.rs b/app/reborn/src/main_loop/rende
              let layout_ms = frame_started.elapsed().as_secs_f64() * 1000.;
              self.log.gauge("ui_layout_ms", layout_ms);
              if !self.first_frame_presented {
+diff --git a/crates/reborn-core/src/home.rs b/crates/reborn-core/src/home.rs
+--- a/crates/reborn-core/src/home.rs
++++ b/crates/reborn-core/src/home.rs
+@@ -14,3 +14,3 @@
+ /// label). Music stands first, the others after the pinned lists.
+-pub const HOME_HIDEABLE: [(&str, &str); 5] = [
++pub const HOME_HIDEABLE: [(&str, &str); 6] = [
+     ("music", "Music"),
+@@ -20,2 +20,3 @@
+     ("search", "Search"),
++    ("y2_apps", "Games"),
+ ];
+@@ -23,3 +24,3 @@
+ /// Every place Home can show between Now Playing and Settings, in the standard order: (key, label).
+-pub const HOME_PLACES: [(&str, &str); 11] = [
++pub const HOME_PLACES: [(&str, &str); 12] = [
+     ("music", "Music"),
+@@ -35,2 +36,3 @@
+     ("search", "Search"),
++    ("y2_apps", "Games"),
+ ];
+@@ -122,3 +124,4 @@
+                 "playlists",
+-                "search"
++                "search",
++                "y2_apps"
+             ]
 diff --git a/crates/reborn-ui/src/actions.rs b/crates/reborn-ui/src/actions.rs
 --- a/crates/reborn-ui/src/actions.rs
 +++ b/crates/reborn-ui/src/actions.rs
-@@ -579,6 +579,10 @@
+@@ -579,6 +579,14 @@
              Self::go(m, Screen::ValueDetail, key.trim_start_matches("value:"));
              return Effect::None;
          }
-+        if key == "y2_apps" && m.screen == Screen::Diagnostics {
-+            self.apps_requested = true;
++        if key == "y2_apps" && matches!(m.screen, Screen::Home | Screen::Diagnostics) {
++            if m.platform.busy.is_some() {
++                self.flash("Player busy. Try Games again shortly.");
++            } else {
++                self.apps_requested = true;
++            }
 +            return Effect::None;
 +        }
          if let Some(id) = key.strip_prefix("diag:") {
@@ -438,16 +513,11 @@ diff --git a/crates/reborn-ui/src/actions.rs b/crates/reborn-ui/src/actions.rs
 diff --git a/crates/reborn-ui/src/diagnostics.rs b/crates/reborn-ui/src/diagnostics.rs
 --- a/crates/reborn-ui/src/diagnostics.rs
 +++ b/crates/reborn-ui/src/diagnostics.rs
-@@ -86,6 +86,12 @@
+@@ -86,6 +86,7 @@
              idle && m.platform.snapshot.update.can_rollback,
          ),
          Item::new("Latest Result", "diag:result"),
-+        action(
-+            "Y2 Apps · Lab",
-+            "y2_apps",
-+            "Orbit Break and Wheel Check",
-+            idle,
-+        ),
++        action("Y2 Apps · Lab", "y2_apps", "Games and Wheel Check", idle),
      ]);
      rows
  }
@@ -463,3 +533,147 @@ diff --git a/crates/reborn-ui/src/lib.rs b/crates/reborn-ui/src/lib.rs
      pub notice: String,
      pub notice_until: Option<Instant>,
      pub wifi: WifiView,
+diff --git a/crates/reborn-ui/src/tests.rs b/crates/reborn-ui/src/tests.rs
+--- a/crates/reborn-ui/src/tests.rs
++++ b/crates/reborn-ui/src/tests.rs
+@@ -353,12 +353,13 @@
+             "Radio",
+             "Search",
++            "Games",
+             "Settings"
+         ]
+     );
+-    // Every state of Home draws with one focus target, eleven rows included.
++    // Every state of Home draws with one focus target, twelve rows included.
+     for key in ["artists", "tracks", "folders"] {
+         m.settings.pin_home(key, true);
+     }
+-    m.navigation.focus = 10;
++    m.navigation.focus = ui.rows(&m, &m.library.tracks).len() - 1;
+     let quads = ui.draw(&m, &m.library.tracks, false);
+     assert_eq!(crate::focus_target_count(&quads), 1);
+@@ -376,5 +377,5 @@
+     assert_eq!(m.screen, Screen::HomeMenu);
+     // Every place Home can show, in Home's order (#52, #55): Music,
+-    // Audiobooks (Beta 8.19), Videos, the Music lists, Playlists, Radio, Search.
++    // Audiobooks (Beta 8.19), Videos, the Music lists, Playlists, Radio, Search, Games.
+     let rows = ui.rows(&m, &tracks);
+     let keys: Vec<_> = rows.iter().map(|r| r.key.as_str()).collect();
+@@ -392,5 +393,6 @@
+             "home_show:playlists",
+             "home_show:radio",
+-            "home_show:search"
++            "home_show:search",
++            "home_show:y2_apps"
+         ]
+     );
+@@ -445,4 +447,5 @@
+         "radio",
+         "search",
++        "y2_apps",
+         "now_playing",
+         "settings",
+@@ -451,9 +454,9 @@
+     }
+     assert_eq!(keys(&m), ["now_playing", "settings"]);
+-    assert_eq!(summary(&mut m), "4 hidden");
++    assert_eq!(summary(&mut m), "5 hidden");
+     // Pinned lists still stand on Home without Music.
+     m.settings.pin_home("albums", true);
+     assert_eq!(keys(&m), ["now_playing", "albums", "settings"]);
+-    assert_eq!(summary(&mut m), "1 added, 4 hidden");
++    assert_eq!(summary(&mut m), "1 added, 5 hidden");
+     let quads = ui.draw(&m, &tracks, false);
+     assert_eq!(crate::focus_target_count(&quads), 1);
+@@ -461,6 +464,10 @@
+     m.settings.show_on_home("music", true);
+     m.settings.show_on_home("radio", true);
++    m.settings.show_on_home("y2_apps", true);
+     m.settings.pin_home("albums", false);
+-    assert_eq!(keys(&m), ["now_playing", "music", "radio", "settings"]);
++    assert_eq!(
++        keys(&m),
++        ["now_playing", "music", "radio", "y2_apps", "settings"]
++    );
+     assert_eq!(summary(&mut m), "Playlists, Search hidden");
+     m.screen = Screen::Music;
+@@ -491,4 +498,5 @@
+             "radio",
+             "search",
++            "y2_apps",
+             "settings"
+         ]
+@@ -507,5 +515,5 @@
+     select_key(&mut ui, &mut m, "library");
+     select_key(&mut ui, &mut m, "home_menu");
+-    // Hide Radio, pin Albums and Songs: Settings moves from 5 to 6.
++    // Hide Radio, pin Albums and Songs: Settings moves from 6 to 7.
+     for (key, effect) in [
+         (
+@@ -528,5 +536,5 @@
+     assert_eq!(m.screen, Screen::Home);
+     assert_eq!(home(&ui, &m)[m.navigation.focus], "settings");
+-    assert_eq!(home(&ui, &m).len(), 7);
++    assert_eq!(home(&ui, &m).len(), 8);
+ }
+
+@@ -1136,4 +1144,5 @@
+             "Radio",
+             "Search",
++            "Games",
+             "Settings"
+         ]
+@@ -4481,5 +4490,5 @@
+ }
+
+-/// Home with every Music list pinned: eleven places, more than a window shows.
++/// Home with every Music list pinned: twelve places, more than a window shows.
+ fn full_home() -> AppModel {
+     let mut m = app(Screen::Home);
+@@ -4527,6 +4536,7 @@
+     let ui = radios();
+     let m = full_home();
+-    assert_eq!(ui.rows(&m, &m.library.tracks).len(), 11);
+-    for focus in 0..11 {
++    let count = ui.rows(&m, &m.library.tracks).len();
++    assert_eq!(count, 12);
++    for focus in 0..count {
+         let mut m = m.clone();
+         m.navigation.focus = focus;
+@@ -4572,8 +4582,9 @@
+     assert!(text > 0 && veil > 0, "{text} {veil}");
+     let mut end = m.clone();
+-    end.navigation.focus = 10;
++    end.navigation.focus = count - 1;
+     assert_eq!(below(&end), (0, 0), "the last window has nothing below");
+-    let few = app(Screen::Home);
+-    assert!(ui.rows(&few, &few.library.tracks).len() <= 6);
++    let mut few = app(Screen::Home);
++    few.settings.show_on_home("y2_apps", false);
++    assert_eq!(ui.rows(&few, &few.library.tracks).len(), 6);
+     assert_eq!(below(&few), (0, 0));
+ }
+@@ -9663,13 +9674,14 @@
+         "no menu: the place is carried"
+     );
+-    for _ in 0..10 {
++    let last = keys(&ui, &m).len() - 1;
++    for _ in 0..last {
+         ui.model_action(&mut m, Action::WheelClockwise(1));
+     }
+     assert_eq!(
+-        keys(&ui, &m)[10],
++        keys(&ui, &m)[last],
+         "home_show:music",
+         "drawn at its new place"
+     );
+-    assert_eq!(m.navigation.focus, 10);
++    assert_eq!(m.navigation.focus, last);
+     let Effect::SetHomeOrder(order) = ui.model_action(&mut m, Action::Select) else {
+         panic!("Select places it");
+@@ -9688,4 +9700,5 @@
+             "radio",
+             "search",
++            "y2_apps",
+             "music",
+             "settings"

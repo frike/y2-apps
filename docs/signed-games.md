@@ -1,10 +1,16 @@
 # Signed games over USB
 
+**Writing a game in your own project?** Start with the [standalone game guide and source ZIP](../starter/README.md). It includes a desktop preview and an unsigned ARM build. The instructions below cover playing and using the full checkout.
+
 This feature belongs to the second local build for Y2Reborn Beta 9.3.69. A player with only the original Orbit Break experiment needs the host update once. Later signed games use ordinary MTP file transfer. The host is still experimental. A future system update may remove it.
 
 ## Play
 
-Open Settings → System → About. Highlight Version, press Center seven times and choose Diagnostics → Y2 Apps · Lab. Scroll to choose a game. Center opens it and another press starts the run. On the Mac use arrows, Return, Space and Esc. On the Y2, Play pauses or resumes the four new games. Back returns to the list. Hold Back to leave the entire session. Reborn's session limit is 15 minutes.
+On the Home build, choose **Games**. To hide it or move it, go to **Settings → Library → Home Menu**. Press Center to toggle visibility. Hold Center to pick up the row, turn the wheel and press Center to place it. Back cancels the move.
+
+The original USB build and the Home build both support the service path. Open Settings → System → About. Highlight Version, press Center seven times and choose Diagnostics → Y2 Apps · Lab.
+
+The grid shows up to six icons at once. The wheel moves left to right across each row and onto the next page. Center opens a game and another press starts the run. On the Mac use arrows, Return, Space and Esc. On the Y2, Play pauses or resumes the four new games. Back returns to the selected icon. Back again returns to the screen that opened the launcher. Hold Back to leave the entire session. Reborn's session limit is 15 minutes.
 
 | Game | Wheel or left and right | Center during play | Ways to score |
 | --- | --- | --- | --- |
@@ -31,7 +37,7 @@ These frames came from the ARM emulator at the native screen size.
 
 1. Close the launcher. Connect the running player over USB. Open **Internal Storage** in an MTP client or use an accessible microSD card.
 2. Copy the whole signed game folder, for example `snake.AppDir`, into **Apps** at the top level. Avoid nesting Apps inside another Apps folder. Keep the filenames intact.
-3. Finish the transfer, disconnect cleanly, and reopen **Y2 Apps · Lab**. New games appear between Orbit Break and Wheel Check. A missing, damaged or untrusted game is skipped. Removing its folder from Apps removes the entry next session.
+3. Finish the transfer, disconnect cleanly, and reopen **Games** or **Y2 Apps · Lab**. New games appear between Orbit Break and Wheel Check. A missing, damaged or untrusted game is skipped. Removing its folder from Apps removes the entry next session.
 
 If games disappear after an OTA, first check whether the Diagnostics item still exists. Keep a Mac copy of the signed games. This experiment leaves the system updater and its trust settings alone. No automatic reinstallation is attempted.
 
@@ -66,7 +72,7 @@ The helper checks the Y2 model and targets only Internal Storage/Apps. It reads 
 
 The USB view maps to `/media/internal/music` and `/media/sd`. The foreground host explicitly starts a fixed system opener. It opens only bounded regular files with fixed names under Apps, refuses links, clears supplementary groups, drops to UID and GID 65534, and executes the fixed launcher with read-only handles. No game code or metadata is parsed with elevated privileges. No passwords, SSH or signing secrets are added.
 
-Each scan examines at most 128 directory entries per volume and opens up to 12 complete candidate folders in total. Internal storage is scanned first. Duplicates are ignored. An AppRun can be at most 1 MiB. The launcher validates the signature on SHA256SUMS and the exact four file hashes, then reads only the supported fields and banner. It keeps authenticated snapshots until exit. A selected executable gets a temporary unlinked RAM file for that run. It is launched by descriptor. Scripts, shell command strings, autorun, network downloads and executable permission on removable storage are unnecessary.
+Each scan examines at most 128 directory entries per volume and opens up to 12 complete candidate folders in total. Internal storage is scanned first. Duplicates are ignored. An AppRun can be at most 1 MiB. The launcher validates the signature on SHA256SUMS and the exact four file hashes before reading metadata or artwork. The grid uses the signed 256 × 256 RGB or RGBA PNG (8-bit, non-interlaced). Other PNG encodings use a crop of the signed banner. Keep banner.bmp for compatibility with the earlier launcher. It keeps authenticated snapshots until exit. A selected executable gets a temporary unlinked RAM file for that run. It is launched by descriptor. Scripts, shell command strings, autorun, network downloads and executable permission on removable storage are unnecessary.
 
 The signature authenticates the signer. The low-privilege account does not provide complete isolation. Treat all signed programs as trusted native code. Scores are in memory. The launcher does not write settings, scan media tracks or install services.
 

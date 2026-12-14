@@ -4,9 +4,21 @@ An experimental launcher for the Innioasis Y2, with five offline games and a whe
 
 **Stock firmware cannot run these games directly.** The [Reborn integration](integration/README.md) is a development example for one specific release. With that host installed, the player picks up owner-signed games from an Apps folder over USB. A future firmware update may remove the host. This repository contains source code and tests. It includes no device image, signing key or installer.
 
-![Apps menu](docs/menu.png) ![More games](docs/menu2.png)
+![Orbit Break selected in the Games grid](docs/menu.png) ![Snake selected](docs/menu2.png)
 
-**[Signed USB games and controls](docs/signed-games.md)** · [ARM launcher](docs/hosted.md) · [Hardware verification](docs/usb-device.md)
+**[Build your first game](starter/README.md)** · [USB games and controls](docs/signed-games.md) · [Hardware tests](docs/usb-device.md) · [Design](docs/proposal.md)
+
+## Games on Home
+
+The [current Reborn patch](integration/reborn-apps.patch) adds **Home → Games**. Press Center to open a 3 × 2 grid. Turn the wheel to move across the icons, then press Center to launch. Back leaves a game, then Back again returns to Home. Use **Settings → Library → Home Menu** to hide Games or hold Center and turn the wheel to move it. Press Center to place it.
+
+![Games selected on Home](docs/home-games.png) ![Games switch in Home Menu](docs/home-menu-games.png)
+
+These are Reborn previews with sample media. On the [physical Y2](docs/usb-device.md), the owner confirmed that Games opened on Home, a game launched and both Back presses worked. The Diagnostics shortcut remains available. Adding Games to Home requires a Reborn system change. Existing signed game packages work unchanged.
+
+## Write a game without cloning this repository
+
+**[Download the standalone starter](https://github.com/frike/y2-apps/raw/refs/heads/main/starter/y2-game-starter.zip)** and follow the [step-by-step guide](starter/README.md). Edit a single C file, play Star Catch on your desktop and build a Y2 package. Only the player owner needs a signing key. The guide also covers the frame, input and package formats for other languages.
 
 ## Try it on Mac
 
@@ -20,7 +32,7 @@ tools/build.sh mac
 open "build/mac/Y2 Apps.app"
 ```
 
-Choose with the arrows or scroll, press Return to open and Esc to go back. A click on a row opens it immediately. The selected row stays highlighted on return.
+Left, Right and scrolling move one icon at a time. Up and Down move between rows. Click an icon or press Return to open it. Esc goes back. The grid remembers the selected icon until you leave the launcher.
 
 | App | Controls |
 | --- | --- |
@@ -37,7 +49,7 @@ Press Space to pause or resume. Orbit Break has six levels. The native demo is s
 
 ## Add a game
 
-Follow [the single-game build instructions](docs/signed-games.md) to sign a hosted ARM game for an existing installation. Signing authorizes trusted native code. These applications run in separate processes under a low-privilege account without a full sandbox.
+If you already have this checkout and a compatible player, follow [the single-game build instructions](docs/signed-games.md) to sign a hosted ARM game. Signing authorizes trusted native code. These applications run in separate processes under a low-privilege account without a full sandbox.
 
 ### Bundled Mac and development apps
 
@@ -94,7 +106,7 @@ The DM Sans font is from the [DM Fonts project](https://github.com/googlefonts/d
 
 [Hosted ARM build](docs/hosted.md) · [Settings and update study](docs/developer-setup.md)
 
-The public firmware cannot launch an AppDir from a music card. The local lab build adds **Y2 Apps · Lab** to Reborn’s Diagnostics menu. Reborn and the foreground client use a private socket. Reborn owns the display, controls and audio. No SSH key is required. The second build retains both bundled AppDirs and discovers owner-signed games on internal storage and microSD.
+The public firmware cannot launch an AppDir from a music card. The local build opens the same launcher from **Games** and **Diagnostics → Y2 Apps · Lab**. Reborn and the foreground client use a private socket. Reborn owns the display, controls and audio. No SSH key is required. The launcher retains both bundled AppDirs and discovers owner-signed games on internal storage and microSD.
 
 The normal ARM target remains a standalone development tool. Its `--probe` checks the framebuffer and the input names. Its interactive mode requires exclusive display access and refuses to run as root. The first lab used `build/hosted`. The USB-capable lab uses `build/usb` and `build/media`.
 

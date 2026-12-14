@@ -16,6 +16,8 @@ __pycache__/
 *.bin
 *.dmg
 *.zip
+!starter/y2-game-starter.zip
+.venv/
 *.partial
 y2-build-*/
 .env

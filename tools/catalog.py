@@ -66,10 +66,9 @@ def include(source, root, target):
 
 def record(folder):
     app, files = load(folder)
-    # Decorative art belongs to the launcher. New apps only need a standard icon.
     with Image.open(files[2]) as im:
         require(im.format == 'PNG' and im.size == (256, 256), 'Expected 256px PNG')
-        pixels = im.convert('RGBA').resize((66, 66), Image.Resampling.LANCZOS).tobytes()
+        pixels = im.convert('RGBA').resize((84, 84), Image.Resampling.LANCZOS).tobytes()
     category = 'Game' if 'Game' in app.get('Categories', '').split(';') else 'Utility'
     icon=app['Icon']
     if icon in ('orbit-break','wheel-check'):
@@ -78,16 +77,8 @@ def record(folder):
         category = app['Comment']
     info = ','.join('{"' + p.name + '",' + array(hashlib.sha256(p.read_bytes()).digest()) + '}'
                     for p in files)
-    theme = Path('art') / (app['Icon'] + '.png')
-    artwork = 'NULL'
-    if theme.is_file():
-        with Image.open(theme) as banner:
-            require(banner.size == (440, 106), 'Bad banner size')
-            data = banner.convert('RGB').quantize(colors=256)
-            palette = bytes(data.getpalette()).ljust(768, b'\0')
-            artwork = '&(const Banner){' + array(palette) + ',' + array(data.tobytes()) + '}'
     return ('{"' + folder.name + '","' + app['Name'] + '","' + category + '",{' +
-            info + '},' + array(pixels) + ',' + artwork + '}')
+            info + '},' + array(pixels) + '}')
 
 
 if __name__ == '__main__':

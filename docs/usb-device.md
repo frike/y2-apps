@@ -17,6 +17,16 @@ The second installation started from the [two-app lab](device-test.md) on the co
 
 The four games arrived separately over MTP under Internal Storage → Apps. The transfer client verified each Ed25519 signature, wrote the six required files per AppDir with the signature last, then read all 24 files back byte for byte. A fresh MTP connection repeated the 24 comparisons and wrote nothing. The private key remains on the Mac.
 
-The player still uses the Diagnostics entry. The OTA updater itself has not been modified. A later system update may remove the entry, and OTA behavior has not been tested.
+That build opened the launcher through Diagnostics.
+
+## Home screen and icon grid
+
+The third installation added **Home → Games** and a 3 × 2 icon grid. The owner confirmed on the physical Y2 that Games appeared on Home, a game launched, Back returned to the grid and a second Back returned to Home. The earlier Diagnostics entry remains available.
+
+Before the update, all 24 files from the four signed USB game packages matched their local copies. The Mac verified a new system and settings backup against a second read of both partitions. The installed system matched all 2,005 expected entries. The update preserved the 15 additional runtime entries and changed only Reborn and the launcher. No games needed to be copied again.
+
+The updater wrote 512 MiB of Y2ROOT. The complete 820 MiB system readback matched the new image and the preserved tail. All 800 MiB of Y2DATA matched the backup before reboot. Boot, recovery and partition-table checks passed.
+
+The OTA updater remains unchanged. A future update may remove the launcher. OTA behavior and a physical rollback have not been tested.
 
 [How to build and copy one signed game](signed-games.md)

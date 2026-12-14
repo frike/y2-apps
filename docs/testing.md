@@ -1,8 +1,20 @@
 # Local validation
 
+## Standalone game starter
+
+The [starter](../starter/README.md) was unpacked into an independent temporary directory on macOS. Its native tests and desktop input loop ran with a headless SDL display. The ARM build produced an unsigned game and two separately signed packages using disposable test keys. In an isolated ARM emulator the USB launcher skipped the unsigned game and the package from an unrelated signer. The accepted game showed the same initial RGB pixels as its ARM preview, handled controls and pause, then returned to the selected icon. Star Catch has not been installed on a physical Y2.
+
+After editing shared files, rebuild the download with `python3 tools/starter.py`. Use `python3 tools/starter.py --check` to verify all 20 members against the sources. With the starter dependencies and OpenSSL 3 installed, run `python3 tests/starter.py`. Add `--launcher` to exercise the USB launcher with the prebuilt `y2-emulator:322` image and Docker ARM emulation.
+
+## Games on the Reborn Home screen
+
+The patched Beta 9.3.69 ARMv7 build passed 145 core, 403 UI and 176 main executable tests under emulation. Ten tests were skipped by these default runs. A separate isolated run exercised both normally skipped foreground tests with the actual launcher, including the two Back presses, a long Back press, Power and a disconnected client. The UI tests cover menu order, visibility, selection, the focused row and the original Diagnostics route. The [Home](home-games.png) and [Home Menu](home-menu-games.png) images use Reborn's preview renderer with fixture media.
+
+On a disposable library, the stock build and Home build retained all 57 settings, the SQLite track ID and session schema 3. A second round trip preserved a moved, hidden Games row through a stock boot. The combined build changes only `/usr/bin/reborn` and `/usr/libexec/y2-apps/y2-apps` compared with the earlier USB installation. The existing opener, bundled programs and signed games are unchanged. This test covers local state compatibility. OTA behavior remains untested.
+
 ## Signed arcade build
 
-All six entries opened their own Mac windows, processed controls and returned to their original launcher row. The additional built-in entry test also handled a seventh program. Real ARMv7 executables ran under Linux emulation with simulated MTP-only permissions. Tests covered owner signatures, each file changed, absent or symlinked, internal storage and microSD, duplicate packages, an interrupted copy, control forwarding, pause, return, a child crash and rescan. The emulator writes a diagnostic for an unlinked file descriptor. The test removes that exact diagnostic before reading the frame. The device code contains no such filter.
+All six entries opened their own Mac windows, processed controls and returned to their original icon. The additional built-in entry test also handled a seventh program. Real ARMv7 executables ran under Linux emulation with simulated MTP-only permissions. Tests covered owner signatures, each file changed, absent or symlinked, internal storage and microSD, duplicate packages, an interrupted copy, control forwarding, pause, return, a child crash and rescan. The emulator writes a diagnostic for an unlinked file descriptor. The test removes that exact diagnostic before reading the frame. The device code contains no such filter.
 
 Run `sh tests/campaign.sh` for simulated runs with address and undefined-behavior sanitizers. A route solver cleared all 600 mazes. Simulated skiing cleared all 500 courses. Greedy players cleared 594 of 596 attempted Snake stages and 488 of 498 courier stages. Losses are possible. These runs check reachability and rules, not how difficult they feel to a child. The package tests use `sh tests/usb.sh` with the local offline ARM emulator image.
 
@@ -26,10 +38,12 @@ After building both targets, run these from the project root.
 tests/mac.sh
 tests/arm.sh
 python3 tests/extra.py
+python3 tests/icons.py
 "build/mac-check/Y2 Apps.app/Contents/MacOS/Y2Apps"
 ```
 
 - The Mac tests run both apps, play all six levels, check rendering and run the benchmark. Disposable copies test altered descriptions, changed images and executables, missing folders, unsafe file modes, symlinks and unlisted apps.
 - The ARM tests run both apps through the launcher, play all six levels and check synthetic wheel inputs, keys and 16-bit and 32-bit framebuffer writes with padded rows. The display probe fails as expected in the container. During headless tests only, the emulator can retry execution with the same verified descriptor kept open across exec.
-- The extra test uses a renamed copy of Wheel Check to confirm a third entry loads on the next page. It builds a separate Cocoa test bundle. Running that binary opens the windows and drives a short sequence of events inside them. It checks launching both apps, moving and pausing, testing controls, returning to the launcher, and stopping idle frame timers.
+- The extra test uses a renamed copy of Wheel Check to confirm a seventh entry loads across two pages. It builds a separate Cocoa test bundle. Running that binary opens the windows and drives a short sequence of events inside them. It checks launching both apps, moving and pausing, testing controls, returning to the launcher, and stopping idle frame timers.
+- The grid test checks targets, arrow keys, moving to a partial page and returning, and the two-app fallback. The icon test builds the USB thumbnail decoder for Mac and checks all six images against their source pixels. It needs Pillow and Zig 0.14.1. Set `ZIG_PYTHON` if ziglang is installed in a separate environment.
 - The Mac animation timer runs only for motion and brief button feedback. Linux uses poll to wait for input on still screens, with a five-second shutdown check. The foreground session ends after 15 minutes or when the user leaves the app.

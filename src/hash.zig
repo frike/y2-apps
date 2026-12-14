@@ -10,3 +10,8 @@ export fn app_verify(key: *const [32]u8, data: [*]const u8, len: usize, signatur
     sig.verify(data[0..len], pk) catch return 0;
     return 1;
 }
+
+export fn app_icon(ptr: [*]u8, len: usize, dest: [*]u8, capacity: usize) c_int {
+    if (capacity != 84 * 84 * 4) return 0;
+    return @intFromBool(@import("icon.zig").decode(ptr[0..len], dest[0 .. 84 * 84 * 4]));
+}

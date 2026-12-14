@@ -1,5 +1,6 @@
 """Generate the launcher banners and AppDir icons from our vector sprites."""
 from pathlib import Path
+import sys
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -10,6 +11,18 @@ games = {
  'maze-escape': ('maze', 'Maze Escape', 'Find the key', '202249', '314988', '40bcfb'),
 }
 symbols = {
+'star-catch': '''
+<g transform="translate(0 -10)">
+ <path d="M-23-42v21M-8-50v28M9-56v32M23-45v20" stroke="#f3b4ff" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+ <path d="M0-34Q5-9 33 0Q7 6 0 34Q-6 7-33 0Q-7-7 0-34" fill="url(#sun)" stroke="#ffec99" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M0-29 1 1-28 0Q-6-5 0-29" fill="#ffffcd"/>
+ <path d="M0-22Q4-4 21 0Q4 4 0 22Q-3 4-21 0Q-4-3 0-22" fill="white"/>
+ <path d="M-45 19Q0 39 45 19L25 48Q0 57-25 48Z" fill="#22245a"/>
+ <path d="M-45 20Q0 40 45 20L30 40Q0 53-30 40Z" fill="#198fb3"/>
+ <path d="M-43 20Q0 43 43 20" fill="none" stroke="url(#mint)" stroke-width="11" stroke-linecap="round"/>
+ <circle cy="36" r="8" fill="#cbfff8"/><circle cy="35" r="4" fill="white"/>
+ <path d="M37-26v16m-8-8h16M-43-32v12m-6-6h12" stroke="#fffad0" stroke-width="3" stroke-linecap="round"/>
+</g>''',
 'snake': '''
 <path d="M-104 25h53q12 0 12-10v-32q0-12 13-12h14Q1-29 1-15v25q0 12 13 12H30" stroke="#052e39" stroke-width="23" fill="none" stroke-linecap="round"/>
 <path d="M-104 22h52q12 0 12-10v-32q0-12 13-12h14Q1-32 1-18V7q0 12 13 12H30" stroke="url(#mint)" stroke-width="20" fill="none" stroke-linecap="round"/>
@@ -84,7 +97,9 @@ symbols = {
 def svg(slug, icon=False):
     _,_,_,a,b,c=games[slug]
     box='279 -11 128 128' if icon else '0 0 440 106'
-    stars=''.join(f'<path d="M{x} {y}v8m-4-4h8" stroke="#fff7cd" opacity=".85"/>' for x,y in [(242,28),(278,64),(385,73),(307,13),(418,29)])
+    points = ([(242,28),(271,64),(386,77),(296,49),(418,29)] if slug == 'star-catch'
+              else [(242,28),(278,64),(385,73),(307,13),(418,29)])
+    stars=''.join(f'<path d="M{x} {y}v8m-4-4h8" stroke="#fff7cd" opacity=".85"/>' for x,y in points)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}">
 <defs>
 <linearGradient id="bg"><stop stop-color="#{a}"/><stop offset="1" stop-color="#{b}"/></linearGradient>
@@ -101,10 +116,12 @@ def svg(slug, icon=False):
 <path d="M0-14h302v148H0Z" fill="url(#veil)"/>
 </svg>'''
 if __name__=='__main__':
+    if sys.argv[1:] == ['--starter']:
+        games = {'star-catch': (None, 'Star Catch', 'Catch the stars', '16173b', '462674', '8059cf')}
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel='chrome',headless=True,args=['--disable-background-networking'])
         for slug,(folder,title,comment,*_) in games.items():
-            dest=root/'apps'/folder
+            dest=root/'apps'/folder if folder else root/'starter'
             (dest/(slug+'.desktop')).write_text(f'''[Desktop Entry]
 Type=Application
 Name={title}
@@ -117,6 +134,8 @@ Categories=Game;ArcadeGame;
             for icon,(width,height) in enumerate([(440,106),(256,256)]):
                 page=browser.new_page(viewport=dict(width=width,height=height),offline=True)
                 page.set_content('<style>body{margin:0}svg{width:100%;height:100%}</style>'+svg(slug,icon))
-                page.screenshot(path=str((dest if icon else root/'art')/(slug+'.png')))
+                output = ((dest if icon else root/'art')/(slug+'.png') if folder else
+                          dest/('icon.png' if icon else 'banner.png'))
+                page.screenshot(path=str(output))
                 page.close()
         browser.close()

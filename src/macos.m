@@ -118,7 +118,11 @@
     case 126:
     case 125:
         if (down)
+#ifdef LAUNCHER
+            [self send:TURN x:0 y:(e.keyCode == 125 ? 1 : -1)];
+#else
             [self send:TURN x:(e.keyCode == 125 ? 1 : -1) y:0];
+#endif
         break;
     case 36:
     case 76:

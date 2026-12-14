@@ -27,7 +27,8 @@ def public_key(key):
     return data[12:]
 
 
-def sign(folder,key):
+def prepare(folder, banner_path=None):
+    """Create the canonical four-file manifest without reading a private key."""
     app, files=load(folder)
     slug=app['Icon']
     require(re.fullmatch('[a-z0-9-]{1,32}',slug) and folder.name==slug+'.AppDir', folder)
@@ -37,7 +38,7 @@ def sign(folder,key):
     require(header[:6]==b'\x7fELF\1\1' and header[16:20]==b'\2\0\x28\0', 'Expected ARM ELF')
     require(files[1].stat().st_size<=2048 and files[2].stat().st_size<=131072,'Asset too large')
     art=folder/'banner.bmp'
-    with Image.open(Path('art')/(slug+'.png')) as im:
+    with Image.open(banner_path or Path('art')/(slug+'.png')) as im:
         require(im.size==(440,106), 'Expected a 440 x 106 banner')
         banner=im.convert('RGB').quantize(colors=256)
         banner.putpalette(bytes(banner.getpalette()).ljust(768,b'\0'))
@@ -47,6 +48,11 @@ def sign(folder,key):
     raw=''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n'
                 for p in [*files[:3],art]).encode('ascii')
     sums.write_bytes(raw)
+    return sums
+
+
+def sign(folder, key, banner_path=None):
+    sums = prepare(folder, banner_path)
     sig=folder/'SHA256SUMS.sig'
     sig.write_bytes(openssl('pkeyutl','-sign','-inkey',key,'-rawin','-in',sums))
     require(len(sig.read_bytes())==64,'Unexpected signature length')

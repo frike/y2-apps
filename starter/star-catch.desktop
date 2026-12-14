@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Star Catch
+Comment=Catch the stars
+Exec=AppRun
+Icon=star-catch
+Terminal=false
+Categories=Game;ArcadeGame;

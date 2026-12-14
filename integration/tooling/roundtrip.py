@@ -66,7 +66,9 @@ with tempfile.TemporaryDirectory() as d:
         audio.setparams((1,2,44100,0,'NONE','not compressed'))
         audio.writeframes(bytes(44100*2*12))
     state,orig_ids=run(reference,'stock',True)
-    fields=dict(volume=37,brightness=68,balance=3)
+    fields=dict(volume=37,brightness=68,balance=3,
+                home_order=['radio','music','search','playlists'],
+                home_hidden=['videos'],home_pins=['albums'])
     state['model']['settings'].update(fields)
     saved.write_text(json.dumps(state))
     before,_=run(reference,'stock with saved settings')
@@ -78,3 +80,12 @@ with tempfile.TemporaryDirectory() as d:
         diff=[k for k in set(after)|set(settings) if after.get(k)!=settings.get(k)]
         assert after==settings and ids==orig_ids,(diff,ids,orig_ids)
         print(label,'PASS',len(after),'settings match, SQLite OK, same test track ID, schema 3, no rejected sessions')
+    # A user can move Games or hide it. Older builds should preserve the unknown key.
+    settings=state['model']['settings']
+    settings['home_order'].insert(1,'y2_apps')
+    settings['home_hidden'].append('y2_apps')
+    saved.write_text(json.dumps(state))
+    for binary,label in ((lab,'custom Home'),(reference,'stock after customization'),(lab,'restored Home')):
+        restored,ids=run(binary,label)
+        assert restored['model']['settings']==settings and ids==orig_ids, label
+        print(label,'PASS Games visibility and order preserved, SQLite OK')

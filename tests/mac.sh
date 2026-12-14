@@ -11,3 +11,7 @@ for name in game pixels; do
 done
 clang -O2 -Isrc -Iapps/orbit -Ibuild/tests tests/bench.c apps/orbit/game.c -o build/tests/bench
 build/tests/bench
+"$py" tools/catalog.py "build/mac/Y2 Apps.app/Contents/Resources/Apps" build/tests/catalog.h mac
+clang -O2 -DLAUNCHER -Wno-deprecated-declarations -Isrc -Ibuild/tests \
+    src/common.c tests/grid.c -o build/tests/grid
+build/tests/grid
