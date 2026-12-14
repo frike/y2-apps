@@ -5,7 +5,11 @@ typedef struct {
     int8_t left, top;
     uint8_t w, h, advance;
 } Glyph;
+#ifdef LAUNCHER
+#include "launcher-glyphs.h"
+#else
 #include "glyphs.h"
+#endif
 typedef enum { SMALL, BODY, TITLE, LARGE } Face;
 static inline const Glyph *letter(Face face, unsigned char c) {
     return &glyphs[face][(c >= 32 && c < 127 ? c : '?') - 32];

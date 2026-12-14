@@ -2,9 +2,9 @@
 
 ## App screens and setup files
 
-Run `tools/build.sh mac` and `sh tests/mac.sh` for the six bundled apps and the starter. The [frame test](../tests/app_frames.c) checks opaque pixels, the in-app palette, stable opening frames, the scoreboard on pause, exact resumption and the wheel reset. It samples the shades along text edges in prompts, counters and pause headings to catch a return to block lettering. Inspect new artwork at 480 × 360 as well.
+Run `tools/build.sh mac` and `sh tests/mac.sh` for the six bundled apps and the starter. The [frame test](../tests/app_frames.c) checks opaque pixels, the in-app palette, stable opening frames, the scoreboard on pause, exact resumption and the wheel reset. It samples the shades along text edges in titles, prompts and pause headings. Each of the six score digits must contain both solid strokes and smooth edges. Inspect new artwork at 480 × 360 as well.
 
-The [starter test](../tests/starter.py) substitutes a 19-character name and checks that the title changes within the available space. The updated games and Wheel Check ran in the ARM emulator. Both captured launcher screens matched the previous versions byte for byte. The new lettering still needs a check on a physical Y2.
+The [starter test](../tests/starter.py) checks that changing only the case of the name leaves the title screen identical and that a 19-character name fits. The updated games and Wheel Check ran in the ARM emulator. Both captured launcher screens matched the previous versions byte for byte. The new lettering still needs a check on a physical Y2.
 
 Run `python3 tests/prepare.py` and `python3 tests/stage_update.py` with Python 3.11 or newer. The first suite substitutes local commands for Docker and downloads. It checks the supported host names, both Rust SDK choices, a failed prerequisite and the check-only path. The second covers file selection, preservation of an existing output, mismatched versions, incorrect hashes and short or oversized images.
 
@@ -21,7 +21,7 @@ Local checks cannot establish the firmware version on a connected player or crea
 
 The [starter](../starter/README.md) was unpacked into an independent temporary directory on macOS. Its native tests and desktop input loop ran with a headless SDL display. The ARM build produced an unsigned game and two separately signed packages using disposable test keys. In an isolated ARM emulator the USB launcher skipped the unsigned game and the package from an unrelated signer. The accepted game showed the same initial RGB pixels as its ARM preview, handled controls and pause, then returned to the selected icon. Star Catch has not been installed on a physical Y2.
 
-After editing shared files, rebuild the download with `python3 tools/starter.py`. Use `python3 tools/starter.py --check` to verify all 20 members against the sources. With the starter dependencies and OpenSSL 3 installed, run `python3 tests/starter.py`. Add `--launcher` to exercise the USB launcher with the prebuilt `y2-emulator:322` image and Docker ARM emulation.
+After editing shared files, rebuild the download with `python3 tools/starter.py`. Use `python3 tools/starter.py --check` to verify every file against the sources. With the starter dependencies and OpenSSL 3 installed, run `python3 tests/starter.py`. Add `--launcher` to exercise the USB launcher with the prebuilt `y2-emulator:322` image and Docker ARM emulation.
 
 ## Games on the Reborn Home screen
 

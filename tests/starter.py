@@ -49,6 +49,10 @@ def check_title(demo):
     original = entry.read_bytes()
     with Image.open(preview) as image:
         before = image.convert('RGB')
+    entry.write_bytes(original.replace(b'Name=Star Catch', b'Name=STAR CATCH'))
+    run(PYTHON, 'game.py', 'test', cwd=demo)
+    with Image.open(preview) as image:
+        assert not ImageChops.difference(before, image.convert('RGB')).getbbox()
     entry.write_bytes(original.replace(b'Name=Star Catch', b'Name=' + b'W' * 19))
     run(PYTHON, 'game.py', 'test', cwd=demo)
     with Image.open(preview) as image:

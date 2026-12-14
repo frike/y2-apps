@@ -17,17 +17,16 @@ enum {
 
 typedef struct {
     int w, h;
-    const uint8_t *pixels;
+    const uint8_t *ink, *fill;
 } TitleMask;
 #include "titles.h"
 
 static inline void wordmark(int cx, int cy, const TitleMask *title, unsigned color) {
     int x = cx - title->w / 2, y = cy - title->h / 2;
-    const uint8_t *outline = title->pixels, *fill = outline + title->w * title->h;
+    const uint8_t *ink = title->ink, *fill = title->fill;
     for (int j = 0; j < title->h; j++)
         for (int i = 0; i < title->w; i++) {
-            blend(x + i, y + j + 4, INK, *outline);
-            blend(x + i, y + j, INK, *outline++);
+            blend(x + i, y + j, INK, *ink++);
             blend(x + i, y + j, color, *fill++);
         }
 }

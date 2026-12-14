@@ -79,7 +79,7 @@ if [ -n "$game" ]; then
     exit 0
 fi
 mkdir -p "$home"
-cp fonts/OFL.txt "$home/"
+cat fonts/OFL.txt fonts/ChakraPetch-OFL.txt > "$home/OFL.txt"
 if [ "$mode" = mac ]; then cp art/Apps.icns "$home/"; fi
 build_app OrbitBreak orbit orbit-break -DORBIT apps/orbit/game.c
 build_app WheelCheck wheel wheel-check

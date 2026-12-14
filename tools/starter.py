@@ -8,7 +8,8 @@ NAME = 'y2-game-starter'
 ZIP = ROOT / 'starter' / (NAME + '.zip')
 EXAMPLE = ('README.md', 'game.c', 'game.py', 'star-catch.desktop', 'icon.png', 'banner.png',
            'preview.png')
-SHARED = ('fonts/DMSans.ttf', 'fonts/OFL.txt', 'src/arcade.h', 'src/arcade.inc', 'src/common.c',
+SHARED = ('fonts/ChakraPetch-SemiBold.ttf', 'fonts/ChakraPetch-Bold.ttf', 'fonts/ChakraPetch-OFL.txt',
+          'src/arcade.h', 'src/arcade.inc', 'src/common.c',
           'src/hosted.c', 'src/pixels.h', 'src/platform.h', 'src/type.h', 'src/pocket.h',
           'tools/catalog.py', 'tools/sign.py', 'tools/type.py')
 

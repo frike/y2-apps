@@ -120,4 +120,4 @@ tests/arm.sh
 
 To use a separate Python environment for Pillow, set `PIL_PYTHON` to its Python executable. The ARM test uses Docker with ARMv7 emulation and a pre-existing alpine:latest image. It runs offline as an unprivileged user with read-only mounts.
 
-The DM Sans font is from the [DM Fonts project](https://github.com/googlefonts/dm-fonts/tree/d0520ba03bd780f5dccb3024854463d44f699b78/Sans). Its [SIL Open Font License](fonts/OFL.txt) is included in both builds. Glyphs are prepared at build time.
+The apps use [Chakra Petch](https://github.com/google/fonts/tree/main/ofl/chakrapetch). The launcher uses [DM Sans](https://github.com/googlefonts/dm-fonts/tree/d0520ba03bd780f5dccb3024854463d44f699b78/Sans). Both builds prepare the glyphs at build time and include the SIL Open Font License for [Chakra Petch](fonts/ChakraPetch-OFL.txt) and [DM Sans](fonts/OFL.txt).

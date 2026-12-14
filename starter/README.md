@@ -76,7 +76,7 @@ python game.py arm
 
 For the unchanged sample the result is `build/unsigned/star-catch.AppDir/`. This is a development build. The launcher skips it until the player owner signs a build with the matching key. To use your own Zig 0.14.1 executable, set `ZIG` to its path.
 
-**Sharing with a player owner** · Share `game.c`, your `.desktop` file, `icon.png`, `banner.png` and any other source you wrote, with the version of the starter you used. Include rights and credits for your work. The owner can review those files and rebuild in a clean starter directory. Never ask for a player's private key. Keep the DM Sans [font license](https://github.com/frike/y2-apps/blob/main/fonts/OFL.txt) with redistributed font assets.
+**Sharing with a player owner** · Share `game.c`, your `.desktop` file, `icon.png`, `banner.png` and any other source you wrote, with the version of the starter you used. Include rights and credits for your work. The owner can review those files and rebuild in a clean starter directory. Never ask for a player's private key. Keep the Chakra Petch license in `fonts/ChakraPetch-OFL.txt` with redistributed font assets.
 
 ## 4. Owner only · Sign and copy
 

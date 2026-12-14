@@ -17,6 +17,19 @@ static void check_smooth_text(const uint32_t *p, int x, int y, int w, int h) {
     assert(shades > 16);
 }
 
+static void check_score(const uint32_t *p) {
+    for (int digit = 0; digit < 6; digit++) {
+        int x = 41 + digit * 11, edges = 0, solid = 0;
+        for (int j = 6; j < 31; j++)
+            for (int i = x; i < x + 11; i++) {
+                unsigned red = p[j * W + i] & 255;
+                edges += red > 17 && red < 255;
+                solid += red == 255;
+            }
+        assert(edges >= 12 && solid > 0);
+    }
+}
+
 static uint32_t *frame(void) {
     uint32_t *p = app_pixels();
     for (int i = 0; i < W * H; i++) {
@@ -45,6 +58,8 @@ int main(void) {
         press(RESET);
         assert(!memcmp(first, frame(), sizeof first));
     } else {
+        if (!strcmp(app_title, "Snake") || !strcmp(app_title, "Downhill"))
+            check_smooth_text(first, 48, 10, 384, 68);
         if (!strcmp(app_title, "Orbit Break"))
             check_smooth_text(first, 192, 239, 96, 24);
         else
@@ -53,7 +68,7 @@ int main(void) {
         for (int i = 0; i < 96; i++)
             app_step();
         memcpy(running, frame(), sizeof running);
-        check_smooth_text(running, 34, 6, 80, 25);
+        check_score(running);
         assert(memcmp(first, running, sizeof first));
         press(PLAY_KEY);
         uint32_t *paused = frame();
