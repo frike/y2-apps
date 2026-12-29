@@ -1,0 +1,86 @@
+BUILD AN APP FOR THIS INNIOASIS Y2
+
+For the next developer or AI assistant
+
+This player ran Y2Linux 1.0 Beta 10 with Y2Reborn when this guide was written.
+Confirm the version in Settings > System > About. USB may only say Platform
+1.0. Beta 10 is release baseline-351. Its native app format uses API 2.
+Use the built-in app drawer. No firmware patch, root access, SSH, developer
+key, separate launcher or store submission is needed.
+
+Start with the official references for that release
+
+1. Tutorial and commands
+https://github.com/SchulzCode/Y2Linux/blob/baseline-351/docs/developer/APP-GUIDE.md
+2. C interface, events, display and saved data
+https://github.com/SchulzCode/Y2Linux/blob/baseline-351/sdk/c/y2program.h
+3. Small working example
+https://github.com/SchulzCode/Y2Linux/blob/baseline-351/sdk/hello/hello.c
+4. Manifest, permissions and lifecycle
+https://github.com/SchulzCode/Y2Linux/blob/baseline-351/docs/developer/PROGRAMS.md
+5. Installing, updating and leaving apps
+https://github.com/SchulzCode/Y2Linux/blob/baseline-351/docs/APPS.md
+
+If GitHub pages are unavailable, clone the tag below and read those same
+paths in Y2Linux. For another firmware version, check its release tag first.
+
+Build a first app on a computer
+
+Use Debian 13, Ubuntu 24.04 or Ubuntu in WSL 2 on Windows. On macOS, one
+option is Docker Desktop. In a new empty working directory on the Mac, run
+
+  docker run --rm -it -v "$PWD:/work" -w /work debian:trixie-slim bash
+
+Run the following in Linux. Use sudo for apt-get if needed. The Mac
+container already runs as root. The mounted directory keeps the results.
+
+  apt-get update
+  apt-get install -y git ca-certificates python3 build-essential gcc-arm-linux-gnueabihf libc6-dev-armhf-cross
+  git clone --depth 1 --branch baseline-351 https://github.com/SchulzCode/Y2Linux.git
+  python3 Y2Linux/sdk/y2app new "Wheel Demo"
+
+Edit wheel-demo/main.c and wheel-demo/manifest.json. Use a unique lowercase
+ID for a new app. Keep the ID unchanged for updates and bump the version.
+Use schema 1, api 2, role "app" and permissions [] for a simple game. The
+exec field names the program inside its folder. Only request permissions
+the app uses. An optional square icon.png can be 80 to 512 px and up to
+256 KiB. Put other artwork in assets/.
+
+  python3 Y2Linux/sdk/y2app sim wheel-demo --shots pictures
+  python3 Y2Linux/sdk/y2app pack wheel-demo
+
+Review the screenshots and check the package output. For a live Linux
+window, install libsdl2-dev and pkg-config and run sim without --shots.
+The SDK generates the ARMv7 hard-float binary. Never copy a Mac or desktop
+Linux executable to the player. Keep your sources on the computer.
+
+Controls and lifecycle
+
+The display is 480 x 360. Use y2_open, y2_pixels (0xRRGGBB), y2_present,
+y2_wait and y2_close. Sleep in y2_wait when idle. Stop drawing when
+y2_lit is false. Redraw on Y2_REDRAW. Save and exit promptly on Y2_END.
+Y2_WHEEL_ON and Y2_WHEEL_BACK give one step on Y2_PRESSED. Handle releases
+for held buttons. Leave Power and long Back to the platform. Music stops
+during an app. Test turning both ways, Center, Back, screen off and wake.
+
+Install on a running player
+
+1. Extract the ZIP printed by pack. Use a USB MTP file manager or an SD
+   card reader. Copy Apps/wheel-demo into Apps on one storage device.
+   The installed source must look like Apps/wheel-demo/manifest.json
+   with the executable beside it. Avoid Apps/Apps or an extra ZIP folder.
+2. Verify the copied files, then disconnect. Hold Back on Reborn's Home
+   screen for about a second. Choose Wheel Demo, Install, then open it.
+3. For an update, replace only that app's transfer folder. Hold Center on
+   its installed icon and choose Update. Removing an app erases its saves.
+   The USB folder is an installer. The player runs a separate copy.
+
+Examples from this player
+
+Snake, Downhill, Maze Escape, Orbit Break and Space Courier by A.Smalko
+use the native SDK. Their IDs begin with frike-. Wheel Check tests input.
+For project sources see https://github.com/frike/y2-apps
+Use a revision containing tools/y2linux.py and docs/y2linux.md. If those
+files are missing, use the official SDK tutorial above. Legacy .AppDir
+folders, AppRun, signing and the old Home > Games patch belong to an older
+experiment. Leave existing apps, settings and media alone when adding one.

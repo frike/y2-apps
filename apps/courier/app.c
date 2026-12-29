@@ -75,6 +75,7 @@ static void title_scene(void) {
     disk(402, 83, 6, PAPER);
     wordmark(141, 65, &space_title, GOLD);
     wordmark(140, 132, &courier_title, PAPER);
+    middle(140, 170, SMALL, "by A.Smalko", ICE);
 }
 static void background_space(void) {
     for (int i = 0; i < CYCLE; i++)

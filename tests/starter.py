@@ -1,6 +1,7 @@
 """Exercise a clean ZIP without a checkout, player or personal signing key."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -69,6 +70,14 @@ def exercise(folder, launcher):
     assert (demo / 'src/hosted.c').is_file() and not (folder / 'src').exists()
     run(PYTHON, 'game.py', 'test', cwd=demo)
     check_title(demo)
+    run(PYTHON, 'game.py', 'sdk', cwd=demo)
+    sdk = demo / 'build/y2linux' / ID
+    manifest = json.loads((sdk / 'manifest.json').read_text())
+    assert manifest['id'] == manifest['exec'] == ID and manifest['name'] == 'Star Catch'
+    assert manifest['api'] == 2 and manifest['role'] == 'app' and manifest['permissions'] == []
+    assert manifest['version'] == '1.0' and manifest['description'] == 'Catch the stars'
+    assert (sdk / 'game.c').read_bytes().startswith(b'#define GAME_NAME "Star Catch"\n')
+    assert (sdk / 'y2linux.c').is_file() and not (sdk / 'hosted.c').exists()
     run(PYTHON, '-c', PLAY, cwd=demo, SDL_VIDEODRIVER='dummy')
     run(PYTHON, 'game.py', 'arm', cwd=demo)
     unsigned = demo / 'build/unsigned' / (ID + '.AppDir')

@@ -1,4 +1,6 @@
-# Install Y2 Apps on an Innioasis Y2
+# Legacy Games launcher for Beta 9.3.69
+
+**On Beta 10, [use the built-in app drawer](y2linux.md).** Skip the system update and signing instructions on this page. They apply only to the custom launcher on 9.3.69.
 
 This guide starts with **standard Y2Reborn 1.0 Beta 9.3.69**. Part 1 adds **Games** to Home with a one-time custom system update. Part 2 adds games by copying folders. If **Home → Games** already opens the Y2 Apps grid, [skip to Part 2](#part-2-add-a-game).
 

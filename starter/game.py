@@ -18,6 +18,7 @@ SDK = HERE if (HERE / 'src/arcade.h').is_file() else HERE.parent
 OUT = HERE / 'build'
 sys.path.insert(0, str(SDK / 'tools'))
 import sign
+import y2linux
 from catalog import require
 
 
@@ -123,6 +124,19 @@ def preview(binary, title, test):
     pg.quit()
 
 
+def sdk_project(tmp, entry, title):
+    require(entry.stem[0].isalnum(), 'Start the Y2Linux game ID with a letter or digit')
+    subprocess.run([sys.executable, SDK / 'tools/type.py', tmp / 'glyphs.h', title], cwd=SDK, check=True)
+    app = tmp / 'src' / entry.stem
+    y2linux.project(app, entry, HERE / 'icon.png', tmp, arcade=True)
+    prefix = f'#define GAME_NAME "{title}"\n'.encode('ascii')
+    (app / 'game.c').write_bytes(prefix + (HERE / 'game.c').read_bytes())
+    dest = OUT / 'y2linux' / app.name
+    dest.parent.mkdir(exist_ok=True)
+    y2linux.replace(app, dest)
+    print('Y2Linux SDK project', dest.relative_to(HERE))
+
+
 def build(tmp, entry, title, key):
     if key:
         sign.public_key(key)
@@ -158,7 +172,8 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('test', help='Run game checks and save one frame')
     commands.add_parser('play', help='Play on the desktop')
-    commands.add_parser('arm', help='Build an unsigned Y2 game')
+    commands.add_parser('sdk', help='Prepare a project for the official Beta 10 SDK')
+    commands.add_parser('arm', help='Build a game for the legacy Games launcher')
     owner = commands.add_parser('sign', help='Rebuild reviewed source and sign it for your launcher')
     owner.add_argument('--key', required=True, type=Path, help='Existing owner Ed25519 private key')
     args = parser.parse_args()
@@ -168,6 +183,8 @@ def main():
         tmp = Path(directory)
         if args.command in ('test', 'play'):
             preview(compile_game(tmp, title, False), title, args.command == 'test')
+        elif args.command == 'sdk':
+            sdk_project(tmp, entry, title)
         else:
             build(tmp, entry, title, getattr(args, 'key', None))
 

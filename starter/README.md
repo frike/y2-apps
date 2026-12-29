@@ -6,7 +6,7 @@ Start with **Star Catch**, a three-level game about steering a ship to catch fal
 
 ![Star Catch running in the desktop preview](preview.png)
 
-**Want to play on your Y2?** Standard Reborn 1.0 Beta 9.3.69 needs a one-time custom update. [Set up Games on your player](https://github.com/frike/y2-apps/blob/main/docs/play-on-y2.md) before copying Star Catch. The starter ZIP contains source and tools for making a game. You can do steps 1–3 here entirely on your computer.
+**On Y2Linux Beta 10**, use the built-in app drawer. Steps 1–3 take you from the desktop preview to a folder you can copy to your player. The SDK builds the game without a custom system image or signing key.
 
 ## 1. Play on your computer
 
@@ -61,11 +61,35 @@ Terminal=false
 Categories=Game;ArcadeGame;
 ```
 
-- Use the same ID in `Icon` and the filename. Use 1–32 lowercase ASCII letters, digits or hyphens. The bundled IDs `orbit-break` and `wheel-check` and their display names are reserved.
+- Use the same ID in `Icon` and the filename. Use 1–32 lowercase ASCII letters, digits or hyphens, starting with a letter or digit. Pick a unique ID and keep it for updates. The bundled IDs `orbit-break` and `wheel-check` and their display names are reserved.
 - Use a unique `Name` of up to 19 characters and a `Comment` of up to 21. Use ASCII letters, digits, spaces or hyphens, LF line endings and no spaces around `=`.
-- Replace `icon.png` with a 256 × 256 PNG. Keep the exported icon under 128 KiB. Replace `banner.png` with a 440 × 106 PNG. Keep the illustration on the right and leave space on the left for a title. The tool converts both assets.
+- Replace `icon.png` with a 256 × 256 PNG. Keep the exported icon under 128 KiB. Only the legacy launcher needs `banner.png`, a 440 × 106 PNG with the illustration on the right and space for the title on the left.
 
-## 3. Build the player version
+## 3. Build for the official Beta 10 drawer
+
+Run `python game.py sdk` in the same environment after each edit. It generates an independent SDK project under `build/y2linux/<id>`. Edit your original sources, since the next export replaces that generated folder. Use your own ID in place of `star-catch` below.
+
+On Debian, Ubuntu or Ubuntu in WSL 2, get the SDK and compiler once.
+
+```sh
+sudo apt update
+sudo apt install git gcc-arm-linux-gnueabihf libc6-dev-armhf-cross
+git clone --branch baseline-351 --depth 1 https://github.com/SchulzCode/Y2Linux.git build/Y2Linux
+```
+
+Then build the player package.
+
+```sh
+python build/Y2Linux/sdk/y2app pack build/y2linux/star-catch
+```
+
+On macOS, you can also copy the generated `star-catch` folder into a Linux environment and run the [official SDK](https://github.com/SchulzCode/Y2Linux/blob/baseline-351/docs/developer/APP-GUIDE.md) there.
+
+Extract the ZIP printed by the tool. Copy its `Apps/star-catch` folder into **Apps** on Internal Storage or the SD card. Disconnect, hold **Back** on Home, choose **Star Catch → Install** and open the game. It requests no extra permissions. Press Center to start and Back to leave.
+
+For the format in other languages, see [Programs on Y2Linux](https://github.com/SchulzCode/Y2Linux/blob/baseline-351/docs/developer/PROGRAMS.md). The remaining sections apply only to the old custom Games launcher.
+
+## Legacy Beta 9.3.69 · Build an AppDir
 
 Activate the same virtual environment. Install Zig once, then build whenever the source changes.
 
@@ -78,7 +102,7 @@ For the unchanged sample the result is `build/unsigned/star-catch.AppDir/`. This
 
 **Sharing with a player owner** · Share `game.c`, your `.desktop` file, `icon.png`, `banner.png` and any other source you wrote, with the version of the starter you used. Include rights and credits for your work. The owner can review those files and rebuild in a clean starter directory. Never ask for a player's private key. Keep the Chakra Petch license in `fonts/ChakraPetch-OFL.txt` with redistributed font assets.
 
-## 4. Owner only · Sign and copy
+## Legacy launcher · Sign and copy
 
 Use the same key that you used to prepare the Y2 Apps update. The launcher checks its signature before starting a game. Review the code first. Signed games run as native programs without a full sandbox.
 
@@ -99,7 +123,7 @@ python game.py sign --key "${Y2_SIGNING_KEY:-$key}"
 
 Only the signed folder goes on the player. Keep your source, virtual environment and signing key on the computer. No system update is needed to add a game to a compatible installation.
 
-## Troubleshooting
+## Legacy launcher · Troubleshooting
 
 | Symptom | First check |
 | --- | --- |
@@ -109,7 +133,7 @@ Only the signed folder goes on the player. Keep your source, virtual environment
 | Build reports a missing Python module | Activate `.venv` in the starter directory and use `python -m pip` from that environment. |
 | The game exits or the screen freezes | Run `python game.py test`. Check the game loop and keep all output off stdout during a hosted session. The host can end a session after 15 minutes. |
 
-## Reference for other languages
+## Legacy launcher · Reference for other languages
 
 You can implement the same contract with another toolchain. The [C adapter](https://github.com/frike/y2-apps/blob/main/src/hosted.c) is included in the ZIP. A game runs as a foreground process with a Unix socket on stdin and stdout. Reborn owns the display, power and volume controls.
 

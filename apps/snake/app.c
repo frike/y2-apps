@@ -206,6 +206,7 @@ static void title_scene(void) {
     for (int i = 0; i < 3; i++)
         star(352 + i * 39, i == 1 ? 122 : 131, 6, PRINT);
     wordmark(240, 54, &snake_title, INK);
+    middle(240, 101, SMALL, "by A.Smalko", INK);
 }
 static void draw_game(void) {
     memcpy(fb, backdrop, sizeof fb);

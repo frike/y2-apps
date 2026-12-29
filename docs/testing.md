@@ -1,10 +1,31 @@
 # Local validation
 
+## Official app drawer on Beta 10
+
+On 29 December 2026 the player owner confirmed installation and play on a physical Y2 running stock Beta 10 for Snake, Downhill, Maze Escape, Space Courier, Orbit Break and Wheel Check. The six folders were copied to Internal Storage over MTP. Both readbacks matched all 30 files. The four older AppDirs were left in place. The player received no custom firmware or launcher during this test.
+
+The [build](y2linux.md#build-the-zip) used the unmodified Y2Linux SDK at `baseline-351`. On an Apple silicon Mac the source preparation ran locally and the SDK build and tests ran in Debian 13 under Docker. Star Catch was built and tested separately under emulation.
+
+After packaging, run these checks on Debian with the SDK in `build/Y2Linux/sdk`.
+
+```sh
+sudo apt install build-essential qemu-user libc6-dev-armhf-cross
+python3 tests/y2linux.py build/Y2Linux/sdk
+```
+
+The [test](../tests/y2linux.py) compares the ZIP with all six folders, checks manifests and permissions, runs each packaged ARM executable under QEMU, and compares its opening frame pixel for pixel with the SDK simulator. Scripted inputs exercise wheel and button events, screen off, wake, pause, resume, Back and a platform exit. The simulator runs with address and undefined behaviour checks. Sleep and wake were tested in simulation. Persistence across a later system update is documented by Y2Linux and still needs a hardware check here.
+
+## Game credits in 1.1
+
+The owner updated all five games through the Beta 10 app drawer and confirmed their new titles on the Y2. The 25 game files and the developer guide on Internal Storage matched the local copies byte for byte.
+
+The five games keep the IDs from version 1.0. Their title screens and descriptions show “by A.Smalko”. Wheel Check and the starter retain their previous descriptions. The game tests check for the credit in the executable and manifest, smooth text at the title position, and agreement between ARM and SDK title frames. The ZIP test compares the included guide with [BUILD-Y2-APPS.txt](BUILD-Y2-APPS.txt). The guide’s Wheel Demo example generated three simulator frames and a working ARM package using the Beta 10 SDK.
+
 ## App screens and setup files
 
 Run `tools/build.sh mac` and `sh tests/mac.sh` for the six bundled apps and the starter. The [frame test](../tests/app_frames.c) checks opaque pixels, the in-app palette, stable opening frames, the scoreboard on pause, exact resumption and the wheel reset. It samples the shades along text edges in titles, prompts and pause headings. Each of the six score digits must contain both solid strokes and smooth edges. Inspect new artwork at 480 × 360 as well.
 
-The [starter test](../tests/starter.py) checks that changing only the case of the name leaves the title screen identical and that a 19-character name fits. The updated games and Wheel Check ran in the ARM emulator. Both captured launcher screens matched the previous versions byte for byte. The new lettering still needs a check on a physical Y2.
+The [starter test](../tests/starter.py) checks that changing only the case of the name leaves the title screen identical and that a 19-character name fits. It also checks the generated SDK project. Both captured legacy launcher screens matched the previous versions byte for byte.
 
 Run `python3 tests/prepare.py` and `python3 tests/stage_update.py` with Python 3.11 or newer. The first suite substitutes local commands for Docker and downloads. It checks the supported host names, both Rust SDK choices, a failed prerequisite and the check-only path. The second covers file selection, preservation of an existing output, mismatched versions, incorrect hashes and short or oversized images.
 

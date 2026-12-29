@@ -1,5 +1,7 @@
 # Foreground applications on the Y2
 
+This design describes our earlier Beta 9.3.69 experiment. [Y2Linux now supports native apps](https://github.com/SchulzCode/Y2Linux/issues/183#issuecomment-8130972895). See [the Beta 10 guide](y2linux.md) for the current packages.
+
 The experiment asks how a user can temporarily give an offline native application the screen and controls, then return to the music player. The existing [Y2Linux developer guide](https://github.com/SchulzCode/Y2Linux/blob/main/docs/developer/README.md) and [maintainer discussion](https://github.com/SchulzCode/Y2Reborn/issues/226) are the starting points.
 
 ## What runs where

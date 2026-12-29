@@ -1,40 +1,28 @@
 # Y2 Apps
 
-Add **Games** to the Home screen of an Innioasis Y2 running **Reborn 1.0 Beta 9.3.69**. Turn the wheel to pick a game, press Center to open it and press Back to return to your music.
+Five games by A.Smalko and a wheel tester for the Innioasis Y2.
 
-## [Install Y2 Apps on your player](docs/play-on-y2.md)
+## [Download Y2-Apps-Beta10.zip](https://github.com/frike/y2-apps/releases/download/v1.1/Y2-Apps-Beta10.zip)
 
-Choose your setup in step 2 · [Windows with WSL 2](docs/play-on-y2.md#windows) · [macOS](docs/play-on-y2.md#macos) · [Linux](docs/play-on-y2.md#linux). You can also [give the guide to an AI assistant](docs/play-on-y2.md#using-an-ai-assistant).
+1. **Check your Y2.** Open **Settings → System → About**. Make sure you have **Y2Reborn 1.0 Beta 10**.
+2. **Unzip and copy.** Open the ZIP above. Copy the folders inside **Apps** into **Internal Storage → Apps** on your Y2. Create **Apps** if needed.
+3. **Install and play.** Unplug the Y2. Hold **Back** on Home for one second. Pick a game, choose **Install**, then open it and press **Center**.
 
-### Part 1. Add the Y2 Apps launcher to Y2Reborn
+For Snake, the file should end up at `Internal Storage/Apps/frike-snake/manifest.json`. [Help with USB, SD cards and updates](docs/y2linux.md).
 
-This one-time setup adds **Games** to the Home screen on a player running standard Reborn.
+**Updating?** Replace the matching folders, then hold **Center** on each installed game and choose **Update**. The five games are version 1.1. Wheel Check stays on 1.0.
 
-1. [Check your version and back up your files](docs/play-on-y2.md#1-check-your-y2-and-back-up-your-files).
-2. [Get the tools and download Y2 Apps](docs/play-on-y2.md#2-get-the-tools-and-download-y2-apps).
-3. [Build the update and the games](docs/play-on-y2.md#3-build-the-update-and-the-games).
-4. [Install the launcher update](docs/play-on-y2.md#4-install-the-launcher-update).
-5. [Open Home → Games and play Orbit Break](docs/play-on-y2.md#5-start-the-player-and-open-orbit-break).
+![Snake at the orchard](docs/screens/Snake-Start.png) ![Downhill at the mountain](docs/screens/Downhill-Start.png)
 
-**Before you install** — The manual USB installation procedures are experimental. An interruption can leave the player unable to start. A later Reborn update may remove Games. You can [try all six apps on a Mac](#try-it-on-mac) without changing your player.
+Turn the wheel to steer. Press **Play** to pause or resume and **Back** to leave. Music stops during a game. Reborn restores your queue and position when you leave. Games are silent and keep your score for the session. No extra permissions are required.
 
-### Part 2. Add games over USB
+[Screenshots](docs/app-style.md) · [Controls](docs/y2linux.md#controls) · [Test results](docs/testing.md) · [Y2Linux app guide](https://github.com/SchulzCode/Y2Linux/blob/baseline-351/docs/APPS.md)
 
-Once you can open **Home → Games**, [copy the four prepared game folders](docs/play-on-y2.md#part-2-add-a-game) while the player is on. The grid below shows all six apps after the transfer.
+## Make your own game
 
-![Orbit Break selected in the Games grid](docs/menu.png) ![Snake selected](docs/menu2.png)
+The ZIP includes [BUILD-Y2-APPS.txt](docs/BUILD-Y2-APPS.txt). Keep it at the top of Internal Storage for the next developer or AI assistant. It links to the Beta 10 SDK and walks through building, testing and installing an app from scratch.
 
-[Screenshots](docs/app-style.md) · [Game controls](docs/signed-games.md#play) · [Make your own game](starter/README.md)
-
-## Games on Home
-
-After setup, **Home → Games** opens a grid with Orbit Break and Wheel Check. To show or hide Games, open **Settings → Library → Home Menu**, highlight Games and press Center. To move it, hold Center, turn the wheel and press Center to place it.
-
-![Games selected on Home](docs/home-games.png) ![Games switch in Home Menu](docs/home-menu-games.png)
-
-## Write a game without cloning this repository
-
-**[Download the standalone starter](https://github.com/frike/y2-apps/raw/refs/heads/main/starter/y2-game-starter.zip)** and follow the [step-by-step guide](starter/README.md). Edit a single C file, play Star Catch on your desktop and build a Y2 package. Only the player owner needs a signing key. The guide also covers the frame, input and package formats for other languages.
+[Download the standalone starter](starter/y2-game-starter.zip) and follow [the guide](starter/README.md). Edit Star Catch in C, try it on your computer, then run `python game.py sdk` to prepare a project for the [official Y2Linux SDK](https://github.com/SchulzCode/Y2Linux/blob/baseline-351/docs/developer/APP-GUIDE.md). You can share a folder directly without a store account or an owner key.
 
 ## Try it on Mac
 
@@ -59,15 +47,17 @@ Left, Right and scrolling move one icon at a time. Up and Down move between rows
 | Space Courier | Move around the planet with the arrows. Press Return to change orbits. |
 | Wheel Check | Scroll or use Up and Down to turn. Test Left, Right, Return and Space. The four counters record button presses. Click the wheel to simulate presses. R clears the counters. |
 
-Press Space to pause or resume. Orbit Break has six levels. The native demo is silent and keeps the best score for one app session. On the Y2, Reborn limits a Games session to 15 minutes.
+Press Space to pause or resume. Orbit Break has six levels. The native demo is silent and keeps the best score for one app session.
 
 [Game screen](docs/orbit.png) · [Wheel screen](docs/wheel.png) · [Test notes](docs/testing.md) · [Foreground app design](docs/proposal.md)
 
 ## Developer reference
 
-To build one game for a Y2 that already has Games, follow [the single-game instructions](docs/signed-games.md#build-a-new-game). Sign only code you trust. Apps run as a low-privilege user without a full sandbox.
+The [native adapter](src/y2linux.c) maps SDK events to the shared game code. It presents 480 × 360 frames, waits when idle and pauses active games on wake. [Prepare and package](docs/y2linux.md#build-the-zip) generates one SDK project per app. [The simulator and ARM tests](tests/y2linux.py) check the same code used on the player.
 
-[Build details](integration/README.md) · [How Reborn runs an app](docs/hosted.md) · [Hardware test report](docs/usb-device.md) · [Design](docs/proposal.md)
+### Legacy custom launcher for Beta 9.3.69
+
+The old Home → Games patch and signed AppDirs are for this version only. If you already have this custom launcher, see the [legacy setup](docs/play-on-y2.md), [signed game guide](docs/signed-games.md) and [original hardware report](docs/usb-device.md). For current firmware use the [native packages](docs/y2linux.md).
 
 ### Bundled Mac and development apps
 
@@ -107,7 +97,7 @@ The local build pins SHA-256 digests of the four files. The launcher checks them
 
 ### Rebuild the desktop and standalone test programs
 
-These commands are for developers testing on a computer. For the files you install on your player, use [Part 1 of the guide](docs/play-on-y2.md#part-1-add-the-y2-apps-launcher-to-y2reborn).
+These commands are for developers testing on a computer. For the files you install on your player, use the [native build](docs/y2linux.md#build-the-zip).
 
 Use Apple command line tools for the Mac build and Python 3 with Pillow 10 or later for both targets. For ARM use Zig 0.14.1 on PATH or the ziglang Python package of that version. The artwork is bundled. Regenerating the original SVG illustrations with tools/art.py is optional and requires Playwright and local Chrome.
 

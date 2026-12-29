@@ -30,6 +30,20 @@ static void check_score(const uint32_t *p) {
     }
 }
 
+static void check_byline(void) {
+    static const struct {
+        const char *name;
+        int x, y;
+    } titles[] = {
+        {"Snake", 240, 101}, {"Downhill", 240, 85}, {"Maze Escape", 240, 80},
+        {"Space Courier", 140, 170}, {"Orbit Break", 240, 232}
+    };
+    for (size_t i = 0; i < sizeof titles / sizeof *titles; i++) {
+        if (!strcmp(app_title, titles[i].name))
+            check_smooth_text(first, titles[i].x - 43, titles[i].y - 12, 86, 15);
+    }
+}
+
 static uint32_t *frame(void) {
     uint32_t *p = app_pixels();
     for (int i = 0; i < W * H; i++) {
@@ -58,6 +72,7 @@ int main(void) {
         press(RESET);
         assert(!memcmp(first, frame(), sizeof first));
     } else {
+        check_byline();
         if (!strcmp(app_title, "Snake") || !strcmp(app_title, "Downhill"))
             check_smooth_text(first, 48, 10, 384, 68);
         if (!strcmp(app_title, "Orbit Break"))

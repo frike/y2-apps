@@ -51,7 +51,7 @@ static inline void score_readout(int points) {
     counter(74, 24, BODY, value, PAPER);
 }
 static inline void level_readout(int level, int total) {
-    char value[16];
+    char value[24];
     snprintf(value, sizeof value, "Level %d", level);
     int x = (WIDTH - total * 10 + 68) / 2;
     end_label(x - 10, 24, BODY, value, PAPER);

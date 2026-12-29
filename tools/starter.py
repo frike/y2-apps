@@ -11,6 +11,7 @@ EXAMPLE = ('README.md', 'game.c', 'game.py', 'star-catch.desktop', 'icon.png', '
 SHARED = ('fonts/ChakraPetch-SemiBold.ttf', 'fonts/ChakraPetch-Bold.ttf', 'fonts/ChakraPetch-OFL.txt',
           'src/arcade.h', 'src/arcade.inc', 'src/common.c',
           'src/hosted.c', 'src/pixels.h', 'src/platform.h', 'src/type.h', 'src/pocket.h',
+          'src/y2linux.c', 'docs/sdk-license.txt', 'tools/y2linux.py',
           'tools/catalog.py', 'tools/sign.py', 'tools/type.py')
 
 

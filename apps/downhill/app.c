@@ -233,7 +233,8 @@ static void title_scene(void) {
     const unsigned colors[] = {INK, RED, 0xb6361a, 0x41949d, GOLD};
     sprite(174, 92, 6, runner, colors);
     rect(274, 130, 6, 6, PAPER);
-    wordmark(240, 44, &downhill_title, INK);
+    wordmark(240, 41, &downhill_title, INK);
+    middle(240, 85, SMALL, "by A.Smalko", INK);
 }
 static void draw_game(void) {
     memcpy(fb, mountain, sizeof fb);

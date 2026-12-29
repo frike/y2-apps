@@ -1,0 +1,19 @@
+Y2 Apps 1.1
+
+1. Check Settings > System > About on the Y2.
+   Make sure you have Y2Reborn 1.0 Beta 10.
+
+2. Unzip Y2-Apps-Beta10.zip on your computer.
+   Copy the folders inside Apps into Internal Storage > Apps on the Y2.
+   Create Apps if needed. You can copy just the games you want.
+
+3. Unplug the Y2. On Home, hold Back for one second.
+   Pick a game, choose Install, then open it and press Center.
+
+For Snake, check for Internal Storage/Apps/frike-snake/manifest.json.
+
+Already installed? Replace the matching folders, then hold Center on each
+installed game and choose Update. Wheel Check is unchanged.
+
+More help
+https://github.com/frike/y2-apps/blob/v1.1/docs/y2linux.md

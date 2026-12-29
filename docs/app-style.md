@@ -10,7 +10,7 @@ The games take their visual cues from printed arcade cabinets. A bold title, a s
 | **Orbit Break** | **Wheel Check** |
 | ![Brick wall and live aim guide against the setting sun](screens/Orbit-Break-Start.png) | ![Wheel dial and counters](wheel.png) |
 
-These are native ARM emulator frames. See [the boards during play](signed-games.md#from-the-y2-build) and [the pause screen](screens/Snake-Pause.png).
+The five opening screens come from the Beta 10 SDK simulator. Their pixels match the ARM builds. See [the boards during play](signed-games.md#from-the-y2-build) and [the pause screen](screens/Snake-Pause.png).
 
 ## Drawing another screen
 
@@ -21,4 +21,4 @@ These are native ARM emulator frames. See [the boards during play](signed-games.
 - **Implementation.** [The font generator](../tools/type.py) draws titles at four times the display size and scales them down once at build time to smooth the edges. The player blends the saved masks over the scene. In the [starter](../starter/README.md), changing `Name` in the desktop file and rebuilding also updates the title. The launcher retains the original capitalisation.
 - **Layout.** Use [the app drawing helpers](../src/pocket.h) for lettering, sprites and controls. The [game loop](../src/arcade.inc) handles start, pause and results. Define `TITLE_SCENE` and supply `static void title_scene(void)` for custom art above row 263. Without it, the opening screen shows the game board with the start prompt. The launcher and its icons have their own artwork.
 
-[Build a game](../starter/README.md) · [Run it on a player](play-on-y2.md)
+[Build a game](../starter/README.md) · [Run it on a player](y2linux.md)

@@ -64,9 +64,11 @@ static void controls(void) {
 }
 static void panel(void) {
     if (g.mode == READY) {
-        if (!g.points && !g.stage && g.life == 3)
-            wordmark(240, 200, &orbit_title, PAPER);
-        start_prompt(251, BODY);
+        if (!g.points && !g.stage && g.life == 3) {
+            wordmark(240, 195, &orbit_title, PAPER);
+            middle(240, 232, SMALL, "by A.Smalko", ICE);
+        }
+        start_prompt(254, BODY);
         for (int i = 1; i <= 5; i++) {
             int x = g.x + i * 4 * g.launchSide;
             if (x > RIGHT - R)
@@ -199,7 +201,7 @@ uint32_t *render(void) {
     disk(g.x, g.y, 4, 0xffffef);
     if (g.combo > 1 && g.flash) {
         damage(216, 35, 48, 21);
-        char s[8];
+        char s[16];
         snprintf(s, sizeof s, "x%d", g.combo);
         middle(240, 51, SMALL, s, GOLD);
     }

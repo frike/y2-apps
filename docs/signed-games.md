@@ -1,4 +1,6 @@
-# Play and add games on the Y2
+# Signed games for the legacy Beta 9.3.69 launcher
+
+**For Beta 10 use [the built-in app drawer](y2linux.md).** Each game has its own folder and needs no owner key.
 
 **Starting with standard Reborn?** [Set up Games on your Y2 first](play-on-y2.md). Once **Home → Games** opens, you can copy game folders over USB. [Part 2 of the player guide](play-on-y2.md#part-2-add-a-game) walks through installing the four games you already prepared.
 

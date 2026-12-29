@@ -129,7 +129,9 @@ static void title_scene(void) {
                         "000.02.....\n.200.......", colors);
     star(259, 141, 5, PAPER);
     star(303, 187, 4, PAPER);
-    wordmark(240, 42, &maze_title, GOLD);
+    wordmark(240, 38, &maze_title, GOLD);
+    rect(186, 64, 108, 22, INK);
+    middle(240, 80, SMALL, "by A.Smalko", PAPER);
 }
 static void paint_maze(void) {
     rect(0, 35, W, 303, 0x443325);
